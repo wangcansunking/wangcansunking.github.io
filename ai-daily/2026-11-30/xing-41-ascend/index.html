@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8,192 张昇腾卡炼出星辰 285B，中国电信开放权重 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-11-30</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-11-30</span><span class="tag-pill">AI Daily</span></div>
+      <h1>8,192 张昇腾卡炼出星辰 285B，中国电信开放权重</h1>
+<p>8,192 张昇腾卡怎么一起训练一款 285B 模型？中国电信这次把权重和答案一起放了出来。权重于 11 月 25 日出现在 Hugging Face。11 月 27—29 日，星辰团队连做三晚训练直播，公开报告则给出了集群分组、显存和通信的具体取舍。Xing4.1-Preview 每个 token 约用 17B 参数，部署 BF16 的官方起步示例却要约 8 张 80 GB 卡。</p>
+<h2>要点速览</h2>
+<ul>
+<li>Xing4.1-Preview 开放 Apache 2.0 权重，285B 总参数、约 17B 激活参数、原生 100 万 token 上下文。</li>
+<li>团队报告称，预训练端到端跑在 8,192 张昇腾 910C 上，使用 MindSpore 与团队自研训练系统。</li>
+<li>官方 Hard51 子集上星辰得 74.5，超过表中 GLM-5.3-Flash；换成 Terminal-Bench 2.1，星辰排在它后面。</li>
+<li>OpenAI 兼容 API 可直接接入。自托管可选 SGLang 或官方 vLLM 插件，长上下文和并发要另留显存。</li>
+</ul>
+<h2>285B 放在机房里，每步只调用一部分</h2>
+<p>星辰的模型卡列出 45 层，每个 MoE 层有 256 个路由专家。处理一个 token 时选中 8 个路由专家，还有一位共享专家参与。整个模型有约 2,850 亿参数，每次实际参与计算的约 170 亿。</p>
+<p>把它想成一排不同分工的工作台。每段输入只交给一小组专家，因此每个 token 的计算量可以小于同规模的密集模型。服务器还得准备好整套专家权重，让路由随时找到下一组。这就是为什么 17B 的激活规模和 285B 的部署压力会同时出现。</p>
+<p>原生 100 万 token 适合放入大批文档、日志或仓库背景。星辰结合多头潜在注意力与稀疏注意力，尝试降低长序列的计算和带宽开销。上下文容量只是容纳材料的上限，具体吞吐仍会随输入长度、并发与部署设置变化。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/11/30/xing-arch.png" alt="星辰 285B 代表模型的注意力层和 MoE 架构"></p>
+<p><em>图片来源：中国电信星辰技术报告 arXiv v2，2026-11-23。</em></p>
+<h2>8,192 张卡最怕排队，训练报告先拆通信</h2>
+<p>集群变大之后，卡之间要同步模型权重、梯度和中间结果。单卡的计算再快，只要一批设备等着另一批把数据运过来，整个训练步骤就可能被拖慢。星辰团队在报告中把分片优先安排在通信更紧密的范围内，再通过其他维度扩到更大的集群。</p>
+<p>报告在 1,024 张 NPU 上给了一个具体对照。在固定 HSDP 布局下，加入按所有者分配工作的 Muon 优化后，步时从 31.8 秒降至 28.9 秒。做法是把完整矩阵的正交化工作交给指定设备，减少参与设备重复重建和处理同一矩阵的开销。</p>
+<p>团队还把一部分通信和反向计算放在同一时间段。这样一来，设备算上一批梯度时，另一组数据已经在路上。同步仍然要做，能够藏在计算之后的等待越多，一步训练就越少被通信卡住。</p>
+<p>这个数字来自该报告的 1,024 卡对照，用来说明把通信和计算重新排布能拿到多少收益。8,192 卡预训练是另一组规模数字。把两者分开，才能理解团队披露的重点是工程取舍和真实训练路径。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/11/30/xing-fsdp.png" alt="HyperParallel-FSDP 的前传及两种反向传播时间线"></p>
+<p><em>图片来源：中国电信星辰技术报告 arXiv v2，2026-11-23。</em></p>
+<h2>74.5 分赢了一项，终端任务换了顺序</h2>
+<p>中国电信在模型卡放出多组对比。拿星辰、DeepSeek V4.1 Flash 和 GLM-5.3 Flash 看，就能看到切换任务之后，领先者如何变化。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th align="right">SWE-Bench Pro V2 Hard51</th>
+<th align="right">Terminal-Bench 2.1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Xing4.1-Preview</td>
+<td align="right">74.5</td>
+<td align="right">80.8</td>
+</tr>
+<tr>
+<td>DeepSeek-V4.1-Flash-1017</td>
+<td align="right">88.2</td>
+<td align="right">87.6</td>
+</tr>
+<tr>
+<td>GLM-5.3-Flash</td>
+<td align="right">72.7</td>
+<td align="right">84.3</td>
+</tr>
+</tbody></table>
+<p>Hard51 是明确的困难子集，74.5 对应这 51 道题的评测口径。Terminal-Bench 2.1 的模型卡脚注还指出，星辰用 terminus-2，对照项用 Claude Code；其中部分分数来自不同渠道。单看一列分数会把模型和它的工作环境混在一起。</p>
+<p>团队还做了 TeleGym，让模型在能实际用工具的环境里完成任务，把交互过程和结果送入训练。一道终端题训练的是调工具和从反馈里接着推，而跨文件改动还涉及保持约束、读取新线索和决定何时收尾。这解释了为何同一模型在不同任务类型上会出现落差。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/11/30/xing-gym.png" alt="TeleGym 的任务引擎、代理适配层和资源接入"></p>
+<p><em>图片来源：中国电信星辰技术报告 arXiv v2，2026-11-23。</em></p>
+<h2>从 API 体验到自托管，中间隔着整机显存</h2>
+<p>想用星辰处理大段文档或工具任务，模型卡提供 OpenAI 兼容 API，支持结构化输出、函数调用和开启或关闭思考。手头已有能切换模型端点的应用时，拿一段有明确交付要求的材料就能开始体验。</p>
+<p>自托管则是不同的工程量。模型卡的 BF16 权重按约 8 张 80 GB 卡估计，长上下文还会占用额外显存。SGLang 主分支和官方 vLLM 插件有支持路径，旧版星辰的 llama.cpp 方案没有覆盖这次的 4.1 架构。</p>
+<p>对已有机房的团队，开放权重意味着能选择自己的推理栈和数据边界。如果只是要把长文档变成结构化结果，API 更适合先摸清模型对材料的理解；如果任务要在内部连续跑，权重许可和可用算子才会直接影响部署方式。</p>
+<p>星辰这次最值得读的是权重背后的工程细节：能把模型跑起来，也能把数千张卡如何协作说到具体步骤和数字。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://huggingface.co/XingChen-AGI/Xing4.1-Preview" target="_blank" rel="noopener">中国电信星辰 Xing4.1-Preview 官方模型卡</a></li>
+<li><a href="https://arxiv.org/html/2611.22115v2" target="_blank" rel="noopener">中国电信星辰 4 技术报告 arXiv v2</a></li>
+<li><a href="https://www.xinhuanet.com/info/20261126/2f916e41ad0642829a17f44ab11b0217/c.html" target="_blank" rel="noopener">新华网 11 月 27—29 日星辰训练直播预告</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
