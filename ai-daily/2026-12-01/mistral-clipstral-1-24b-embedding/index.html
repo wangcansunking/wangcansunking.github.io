@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clipstral 开放 12.4 亿参数，打字搜视频 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-01</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-01</span><span class="tag-pill">AI Daily</span></div>
+      <h1>Clipstral 开放 12.4 亿参数，打字搜视频</h1>
+<p>想从几千段素材里找到“骑车的人拐进林荫道”，如果文件名叫 DSC_4921，普通关键词搜索很难帮上忙。Mistral 在 11 月 30 日发布 Clipstral，把图像、视频片段和多语言文字映射到同一空间，让一句描述也能成为找素材的入口。模型有 12.4 亿参数，权重和推理代码按 Apache 2.0 开放。</p>
+<h2>要点速览</h2>
+<ul>
+<li>文本、图片、短视频可以互相检索，分类和素材去重也能复用向量表示。</li>
+<li>图像和视频支持原始分辨率、原始宽高比，文本编码支持多语言及长描述。</li>
+<li>在 Mistral 自测中，Clipstral 是 40 亿参数以内的开权重对照组中图像和视频检索表现领先的模型。</li>
+<li>更大的千问模型仍在部分任务领先，高分辨率与视频采样也会改变部署成本。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/01/clip-space.jpg" alt="Clipstral 多模态共享嵌入空间（shared embedding space）"></p>
+<p><em>图片来源：Mistral 官方发布页，多模态嵌入空间示意图，2026-11-30。</em></p>
+<h2>图片、视频和一句话，为什么能排进同一个搜索结果</h2>
+<p>Clipstral 是嵌入模型。它把媒体和文字编码成向量，供搜索系统比较相似度。搜索一次安排在两端做，成千上万段素材可以提前编码入库，用户提问时只需要编码当下的查询并做相似度匹配。换成一张参考图片，也能在同一个索引里找候选。</p>
+<p>多模态编码最直接的收益是省掉对手工标签的依赖。比如一个活动录像库，用户可以先搜“大屏幕前有人举手”，也可以拿一张相似现场照片来找镜头。素材本身仍该保留原文件地址、时间码和授权信息，向量只是把最有可能相关的候选找出来。</p>
+<p>同一套索引还能用来整理图库。在素材中找近似帧、从不同机位的画面里找同一场景，或者用几条主题描述给新素材分组，都用得到它。实际相似度阈值应随业务调整。裁剪后的同一张图和构图相似的两张不同照片，向量可能离得一样近。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/01/clip-use.jpg" alt="Clipstral 检索、分类与素材整理场景（retrieval use cases）"></p>
+<p><em>图片来源：Mistral 官方发布页，模型应用场景图，2026-11-30。</em></p>
+<h2>12.4 亿参数怎样分给文字、图片和时间</h2>
+<p>官方列出的构成包括 7.83 亿参数的文本编码器、4.09 亿参数的视觉 Transformer，以及 5000 万参数的视频时空编码器。后者给视频增加了结合空间和时间信息的通路。把画面当成一堆图片时，端起杯子与放下杯子可能有几乎一样的关键帧，帧序却决定了动作方向。</p>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th align="right">参数规模</th>
+<th>处理内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>文本编码器</td>
+<td align="right">7.83 亿</td>
+<td>多语言文字和长描述</td>
+</tr>
+<tr>
+<td>视觉 Transformer</td>
+<td align="right">4.09 亿</td>
+<td>图像及视频的视觉内容</td>
+</tr>
+<tr>
+<td>时空编码器</td>
+<td align="right">0.50 亿</td>
+<td>视频中的时序与空间信息</td>
+</tr>
+</tbody></table>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/01/clip-architecture.jpg" alt="Clipstral 模型架构（Clipstral architecture）"></p>
+<p><em>图片来源：Mistral 官方发布页，模型架构图，2026-11-30。</em></p>
+<p>原始宽高比也值得留意。横向运动镜头、竖屏短视频和手机截图可以进入同一个素材库。原始分辨率给小目标和画面细节保留更多信息，但也会让一个 4K 片段和一张小缩略图的编码成本拉开。索引建设时可以先给素材做一轮尺寸和帧数分布统计，再决定哪些内容值得按更高规格入库。</p>
+<p>长文本能力也有类似取舍。一段混有地点、人物、动作和场景的拍摄说明，可以直接用作查询。向量最终还是在压缩语义，遇到必须同时满足的精确条件，例如日期和版权状态，用结构化筛选搭配向量搜索更稳妥。</p>
+<h2>千问还在哪些项目上占优</h2>
+<p>Mistral 对比了 PE-Core、SigLIP2 和 Qwen3-VL-Embedding 等模型。它报告 Clipstral 在较小开权重模型的图片与视频检索中占优，同时列出例外。8.14B 千问模型在部分检索比较中得分更高，千问的 2.13B 和 8.14B 版本在视频分类比较中也有领先结果，PE-Core-G 则在图像分类上仍有优势。</p>
+<p>发布页还把速度和准确度放进同一张图，比较口径是单张 NVIDIA H200、批量大小 1、448 像素输入，视频取 16 帧。这个设置适合观察在统一条件下各家落点。如果线上实际用的是别的 GPU、不同批量或更长片段，吞吐和请求延迟还会受解码、网络和索引查询影响。公开结果是 Mistral 自测，实际部署团队可以用自己的素材库重跑。</p>
+<p>如果是新闻素材、课程或访谈，最值得先做的是按镜头或时间切片。把整场访谈压成一个向量，零星出现的画面容易被主讲内容淹没。保留片段起止时间，再把语音转录和标签作为旁路索引，搜索结果就能直接跳回原视频的具体位置。对于人物名称、原话和字幕，文字通路还可以补上视觉相似度难以覆盖的精确匹配。</p>
+<h2>真正打开一个素材库时，短片剪辑中的两类搜索</h2>
+<p>短片编辑常遇到两类完全不同的查询。一类是找一段构图，比如“白色货车经过雨中的街口”。另一类是找一个变化，比如“货车停下后，车门从里面打开”。前者适合用图片和少量关键帧召回，后者更依赖采样能保住动作的起点和终点。</p>
+<p>如果第一轮搜索只返回外观相似的静态画面，可以把候选片段的帧数提高，再跑一次排序。图库和视频也可以共用入口，但在结果页标出媒体类型和时间位置，编辑就能直接判断该打开哪一条。这部分工作由应用完成，向量模型负责提供排序信号。</p>
+<p>还有一笔容易遗漏的开销发生在建库时。换一版编码器，旧素材生成的向量通常需要重新计算。针对持续进片的媒体库，给索引记录模型版本，先用一批代表性素材试跑，再决定是否全量更新，能避免一次切换把线上搜索拖慢。</p>
+<p><strong>一句话总结</strong>　Clipstral 把文字、图片和视频接进同一套搜索索引，用 12.4 亿参数给自建媒体库提供了一个可以真正部署的选择。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://mistral.ai/news/mistral-multimodal-embed/" target="_blank" rel="noopener">Mistral 官方公告、比较图表及模型权重与技术报告入口</a></li>
+<li><a href="https://thenextweb.com/news/mistral-clipstral-multimodal-embedding" target="_blank" rel="noopener">The Next Web：Clipstral 发布报道</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
