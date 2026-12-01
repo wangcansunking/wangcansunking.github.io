@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian 接上 Ollama，3 行中文摘要和原文一起入库 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-01</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-01</span><span class="tag-pill">AI Daily</span></div>
+      <h1>Obsidian 接上 Ollama，3 行中文摘要和原文一起入库</h1>
+<p>浏览器里收藏了二十篇发布说明，下周真要升级时，还得一页页找迁移警告。Obsidian Web Clipper 配上本机 Ollama，可以在剪网页时请模型写三行中文摘要，同时把提取的正文和链接存进同一条笔记。以后从摘要跳回原文，版本号和命令都有出处。</p>
+<h2>要点速览</h2>
+<ul>
+<li>Web Clipper 负责抓取网页并写入 Obsidian，Interpreter 默认把整页 HTML 和提示交给所选模型，也能用 Context 指定输入。</li>
+<li>用 <code>{{url}}</code> 和 <code>{{content}}</code> 保存来源与正文，只让模型整理需要理解的内容。</li>
+<li>Ollama 可以在本机处理摘要，浏览器扩展需要获得访问本地服务的权限。</li>
+<li>用一套模板先处理公开发布说明，再推广到论文摘要、产品文档或技术文章。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/clipper-safari.png" alt="Obsidian Web Clipper 的网页剪藏面板界面"></p>
+<p><em>图片来源：Obsidian Web Clipper 官方仓库，网页剪藏界面，访问于 2026-12-01。</em></p>
+<h2>第一步：先把网页装进笔记库</h2>
+<p>安装 Obsidian 和官方 Web Clipper 浏览器扩展，建一个 <code>Inbox/Web</code> 文件夹。打开一篇公开发布说明，点扩展图标、挑选保管库，再点 Add to Obsidian。先用默认模板试一次，确认从浏览器点一下就能在正确保管库里看到笔记。</p>
+<p>再去扩展设置新建模板，把笔记名设成 <code>{{title}}</code>，保存位置设成 <code>Inbox/Web</code>。新增一个名为 <code>source</code> 的属性，值填 <code>{{url}}</code>。标题和网址都能直接从页面拿到，发布日期同样可试用 <code>{{published}}</code>，但有些网页没有提供对应元数据，空着就好。</p>
+<p>源链接尤其值得单独存一份。三个月后搜索“弃用”时，你可能只看到一条旧笔记。点开来源便能分清是在读当时的发布说明，还是后来已经补过勘误的文档。</p>
+<table>
+<thead>
+<tr>
+<th>信息</th>
+<th>从哪里来</th>
+<th>放在哪里</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>标题、网址</td>
+<td>Clipper 的预设变量</td>
+<td>笔记名、来源属性</td>
+</tr>
+<tr>
+<td>变更、影响、下一步</td>
+<td>本机模型生成三行</td>
+<td>笔记开头</td>
+</tr>
+<tr>
+<td>网页正文或选区</td>
+<td>Clipper 提取</td>
+<td>笔记下半部分</td>
+</tr>
+</tbody></table>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/clipper-ipad.png" alt="Obsidian Web Clipper 在 iPad 上的剪藏界面"></p>
+<p><em>图片来源：Obsidian Web Clipper 官方仓库，iPad Safari 上的普通网页剪藏示例，访问于 2026-12-01。</em></p>
+<h2>第二步：给浏览器接一台本地模型</h2>
+<p>扩展设置里启用 Interpreter，点 Add provider 选 Ollama，再点 Add model。显示名可以自取，Model ID 要和 Ollama 里的名字一致。下面用 <code>qwen2.5:3b</code> 举例。Ollama 模型页列出的下载大小约 1.9 GB，实际运行还需要额外的内存。</p>
+<p>以 Chrome 和 Bash 为例，安装 Ollama 后，先退出已运行的 Ollama 应用或服务，再用下面的命令启动它。其他浏览器可参考官方帮助换成相应扩展协议。后面的命令在另一个终端执行。</p>
+<pre><code class="language-bash">OLLAMA_ORIGINS=&#39;chrome-extension://*&#39; ollama serve
+</code></pre>
+<pre><code class="language-bash">ollama pull qwen2.5:3b
+ollama list
+</code></pre>
+<p>把服务留在本机。在扩展中挑好模型，再打开一页公开文档试跑。遇到 403，常见原因是正在监听的旧进程没有带扩展来源配置。模型找不到时，用 <code>ollama list</code> 对比模板里选择的模型名，尤其留意冒号后的标签。</p>
+<p>机器一时跑不动时，可以先换更小的模型，把 Context 缩到选中的几段，再对比第一行有没有抓到关键变更。下载体积、运行内存和长文速度是三件事。可以先用 <code>ollama ps</code> 观察实际加载了哪一个模型，再返回剪藏面板。第一次拿十几页网页来试，很难立刻分清到底卡在哪。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/clipper-highlight.png" alt="Obsidian Web Clipper 的模板编辑界面"></p>
+<p><em>图片来源：Obsidian Web Clipper 官方仓库，模板编辑界面，访问于 2026-12-01。</em></p>
+<h2>第三步：让三行摘要能直接拿来用</h2>
+<p>在模板的 Note content 中，先放提示变量，再放原文。发布说明的三行可以分别回答“改了什么”“谁会受影响”“下一步做什么”。让模型遇到没有说清的地方写“原文未说明”，比让它把每格都填满更好用。</p>
+<pre><code class="language-markdown">## 三行摘要
+{{&quot;仅依据给定内容，用中文分三行写出变更、影响对象和下一步。保留原文版本号。没有依据就写原文未说明。&quot;}}
+
+## 原文
+{{content}}
+</code></pre>
+<p>打开扩展面板，选择配置好的 Ollama 模型，点 Interpret。看过摘要行数、版本号和影响范围后，再点 Add to Obsidian 保存。起步时，建议专挑一篇短发布说明。把版本号和范围与原文对一遍，读者最容易误用的往往是“哪个版本开始”或“是不是所有人都受影响”，而这正是摘要中最值得保留的限定词。</p>
+<p>网页很长时，可以在模板的 Context 字段填 <code>{{content|slice:0,1000}}</code>，让模型只处理开头最多一千字符。要是关键的迁移说明埋在底部，就先用鼠标选中那几段，再把 Context 改成 <code>{{selection}}</code>。有选区时，<code>{{content}}</code> 也可能优先使用选区。想同时保留整篇，可以另存一份完整剪藏，或者取消选区后用页面选择器为模型提供指定段落。</p>
+<p>同一份模板也能用来读论文。把问题换成“研究对象、主要发现、重要局限”，仍保留链接和可回看的原文。网页如果没提实验规模，笔记就把这个问题留着，等打开论文再补。用本机模型生成摘要时，也应留意保管库原有的同步设置，笔记写入本机之后仍可能按你的设置同步。</p>
+<p>把重复摘录交给模型，把来源和原句留在笔记里，下次真正要用这条信息时，三行就能带你回到正文。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://obsidian.md/clipper" target="_blank" rel="noopener">Obsidian Web Clipper 官方产品页</a></li>
+<li><a href="https://obsidian.md/help/web-clipper/interpreter" target="_blank" rel="noopener">Obsidian 官方帮助：Interpreter 与 Ollama</a></li>
+<li><a href="https://obsidian.md/help/web-clipper/variables" target="_blank" rel="noopener">Obsidian 官方帮助：模板变量</a></li>
+<li><a href="https://ollama.com/library/qwen2.5" target="_blank" rel="noopener">Ollama 模型库：Qwen2.5</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
