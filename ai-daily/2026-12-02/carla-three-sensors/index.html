@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CARLA 登上 C++ 日榜第 4，一个路口采 3 路数据 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-02</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-02</span><span class="tag-pill">AI Daily</span></div>
+      <h1>CARLA 登上 C++ 日榜第 4，一个路口采 3 路数据</h1>
+<p>一辆车刚拐过路口，相机看见了逆光里的行人，激光雷达只拿到几个稀疏的点。把这段路搬到 CARLA，开发者就能让同一个场景反复发生，再把三路传感器的数据摆到一起。12 月 2 日午班抓取时，CARLA 位列 GitHub Trending C++ 日榜第 4，累计 14,746 星，榜单显示今日新增 13 星。</p>
+<h2>要点速览</h2>
+<ul>
+<li>CARLA 是自动驾驶模拟器，能用 Python 控制车辆和场景，并订阅车载传感器。</li>
+<li>RGB 相机给像素，激光雷达给点云，语义分割相机给逐像素类别，三路数据各有用处。</li>
+<li>把世界切到同步模式、使用固定步长，再按 frame 对齐，有助于把一段路变成可比较的实验。</li>
+<li>入门先装同一发行版的服务器与客户端，跑几秒数据就够开工。</li>
+</ul>
+<h2>路口还是那个路口，三路数据各说各话</h2>
+<p>CARLA 的服务端运行虚拟城市，客户端通过 Python API 装车、设定天气、挂载传感器。可以先让一辆车沿路线行驶，下一轮只改光照，或者让同一辆车在拐角遇到另一辆车。你掌握了实验里最难借来的东西：同一个场景再来一遍的机会。</p>
+<p>RGB 摄像头输出普通图像，适合让现有视觉模型直接读入。保留这一帧时，把相机安装位置、视野角和像素大小一起记下来。下一轮换镜头或挪安装点，画面已有变化，模型结果也要放回具体设置里解释。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/carla-rgb.jpg" alt="CARLA 官方 RGB 相机示例"></p>
+<p><em>图片来源：CARLA 官方传感器文档 RGB 相机样图，访问于 2026-12-02。</em></p>
+<p>激光雷达输出三维点及强度。把点云在俯视图里画出来，车身轮廓和道路边界通常比一串浮点数好读得多。雷达和相机的坐标系各有原点；想把点画回相机画面，还得用安装姿态和相机参数完成投影。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/carla-lidar.jpg" alt="CARLA 官方激光雷达点云"></p>
+<p><em>图片来源：CARLA 官方传感器文档激光雷达点云示例，访问于 2026-12-02。</em></p>
+<p>语义分割相机把可见像素标成道路、车辆、行人等类别。拿它和模型输出对照，可以很快找出模型会在哪些边界漏掉小目标。训练数据从原始语义图的红色通道提取类别 ID，使用无损格式保存。调色后的图留给人看。</p>
+<table>
+<thead>
+<tr>
+<th>传感器</th>
+<th>拿到什么</th>
+<th>第一次怎么用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RGB 相机</td>
+<td>像素图像</td>
+<td>喂给现有分割模型</td>
+</tr>
+<tr>
+<td>激光雷达</td>
+<td>带强度的三维点</td>
+<td>画一张俯视点云</td>
+</tr>
+<tr>
+<td>语义分割相机</td>
+<td>逐像素类别</td>
+<td>与模型掩膜叠放对照</td>
+</tr>
+</tbody></table>
+<h2>第一次上手，采一段五秒钟的数据</h2>
+<ol>
+<li>从 GitHub Releases 选适合系统的 CARLA 预编译发行版，照对应版本的文档安装 Python 客户端。例如使用 0.9.16 的预编译包时，客户端也用 <code>python3 -m pip install carla==0.9.16</code>。启动模拟器后，先在同一台机器连接默认 RPC 端口 2000。服务端和客户端匹配后，再考虑换地图或移到另一台机子。自定义服务端用随包的 Python wheel。</li>
+<li>选好地图，把世界设为同步，固定步长设成 0.05 秒。保留设置重载世界，再生成一辆车。在同一安装点挂 RGB 和分割相机，两者保持相同分辨率与视野角，再把旋转式激光雷达放到车顶。每路先接收几帧，用文件名或索引记下各自的 frame。</li>
+<li>每仿真秒推进 20 步，先由一个客户端走完 100 步。让传感器回调把数据放进队列，按帧号汇合后取几组写盘。</li>
+</ol>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/carla-semantic.jpg" alt="CARLA 官方语义分割相机示例"></p>
+<p><em>图片来源：CARLA 官方传感器文档语义分割样图，访问于 2026-12-02。</em></p>
+<p>这里有个很容易踩的坑。GPU 相机可能晚几个仿真帧才交付图像，三个回调的到达时间也未必一致。等队列里出现目标帧，再按编号配对；给等待设超时，把缺帧记下来。把刚到的图和刚到的点云直接拼在一起，移动中的车就可能在两份数据里出现在不同位置。</p>
+<p>如果用 Traffic Manager 带动背景车辆，把它也设为同步模式，每轮重载世界后重新设定随机种子。结束脚本前把改过的世界设置还原，省得下一位客户端连上之后一直等世界推进。要重跑同一条路，记下地图、生成点、传感器姿态和随机种子；复用一个配置文件往往比重新点一遍界面省事。</p>
+<h2>最值钱的是能只改一个变量</h2>
+<p>比如想知道黄昏会不会把行人分割拖垮。先固定视角、车流和模型版本，采一组白天画面，再改太阳高度跑一轮。记录模型在哪一段开始丢人，打开对应帧的 RGB 和标签，你就能区分漏掉整个行人，还是只在轮廓边缘出错。</p>
+<p>天气参数也要按作用理解。官方 API 提醒，天气参数的视觉效果主要面向 RGB 摄像头，别从雨滴画面直接推断轮胎抓地力或雷达衰减。车辆物理和传感器噪声需要按各自的模型单独处理。仿真里抓到的错误模式可以帮助组织后续真实数据采集，真实道路表现仍需要真实场景数据支持。</p>
+<p>算力有限时，先把城市画质和相机分辨率放低，只跑一个路口。需要更长的序列时，再为磁盘、传感器频率和写盘队列留余量。固定仿真步长表示模拟时间每步前进多少，机器跑完每步所用的现实时间依旧受场景和硬件影响。</p>
+<p>可先从采样频率相同的三路开始。若以后把相机设成隔帧采样，就按预期频率建索引，只在三路同时有数据的 frame 对齐。把这一条写进数据字典，后面换模型的人也知道每组画面对应的是哪一次世界推进。</p>
+<p>上面三张官方图各自展示一种输出。用自己采集的同帧数据做展示时，可以把三路图并排放，左侧给原始画面，中间给点云，右侧给标签，再把场景和帧号写在同一组文件名里。对照不同天气时优先翻同一路段的位置，别只挑最清楚的截图。这样同事即使没启动模拟器，也能先看懂这组数据是怎么采出来的。</p>
+<p>用 CARLA 做第一个感知实验，从一个路口、三路数据和一份能重跑的配置开始。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/trending/cpp?since=daily" target="_blank" rel="noopener">GitHub Trending C++ 日榜</a></li>
+<li><a href="https://github.com/carla-simulator/carla" target="_blank" rel="noopener">CARLA 官方仓库</a></li>
+<li><a href="https://carla.readthedocs.io/en/latest/start_quickstart/" target="_blank" rel="noopener">CARLA 预编译安装</a></li>
+<li><a href="https://carla.readthedocs.io/en/latest/ref_sensors/" target="_blank" rel="noopener">CARLA 传感器参考</a></li>
+<li><a href="https://carla.readthedocs.io/en/latest/adv_synchrony_timestep/" target="_blank" rel="noopener">CARLA 同步与时间步长</a></li>
+<li><a href="https://carla.readthedocs.io/en/latest/python_api/#carlaweatherparameters" target="_blank" rel="noopener">CARLA Python API 天气参数</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
