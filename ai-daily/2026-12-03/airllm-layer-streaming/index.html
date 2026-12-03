@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AirLLM 日增 77 星，作者实测 3.72GB 显存跑 Kimi K3 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-03</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-03</span><span class="tag-pill">AI Daily</span></div>
+      <h1>AirLLM 日增 77 星，作者实测 3.72GB 显存跑 Kimi K3</h1>
+<p>一张显卡只留出不到 4GB 显存，能跑多大的模型？AirLLM 维护者在 RTX 6000 Ada 上跑了 2.8 万亿参数的 Kimi K3，记录到 3.72GB 显存占用。12 月 3 日午班抓取时，AirLLM 登上 GitHub Trending Jupyter Notebook 日榜第 5，累计 43,832 星，榜单显示今日新增 77 星。</p>
+<h2>要点速览</h2>
+<ul>
+<li>AirLLM 分批把模型权重送进 GPU，算完一部分再接着搬下一部分。</li>
+<li>3.72GB 来自维护者的一套 Kimi K3 环境，显卡型号、权重格式和分层策略都影响结果。</li>
+<li>初次下载和拆分权重要占用磁盘，生成越长，反复搬运的时间越明显。</li>
+<li>先用仓库的 7B 示例跑一条短提示，再决定要不要试更大的模型。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/airllm-star-history.png" alt="AirLLM 仓库的累计星标曲线"></p>
+<p><em>图片来源：AirLLM 官方 README 星标曲线，2026-12-03 查阅。</em></p>
+<h2>显卡一次只接手模型的一小段</h2>
+<p>常见的推理部署会尽量把权重常驻显存。AirLLM 换了个做法，先把原始权重拆成可单独读取的分片。GPU 算完当前层，就能释放那部分权重，再把下一个分片拿进来。每生成一个新 token，模型还要再走一轮。</p>
+<p>Kimi K3 还用到稀疏专家模型的特点。路由器为一次计算挑选部分专家，维护者又为这个模型实现了按专家流式加载，分批把当前计算选中的专家带进显存。整套权重仍要放在机器可读取的位置，主机内存、磁盘和数据通路都要留出余量。</p>
+<table>
+<thead>
+<tr>
+<th>仓库记录</th>
+<th align="right">显存</th>
+<th>硬件或条件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kimi K3 2.8T</td>
+<td align="right">3.72GB</td>
+<td>RTX 6000 Ada，按专家流式加载</td>
+</tr>
+<tr>
+<td>Qwen3.8-Flash-Next 125B</td>
+<td align="right">5.95GB</td>
+<td>RTX 4090，主机端映射嵌入表</td>
+</tr>
+<tr>
+<td>Qwen3.8-27B</td>
+<td align="right">3.33GB</td>
+<td>RTX 3090，要求 Transformers 5.8+</td>
+</tr>
+</tbody></table>
+<p>拿 Qwen3.8-Flash-Next 那组记录来说，仓库还写了约 360GB 的检查点磁盘需求。一个模型出现在「6GB 显存」这一栏，下载量和磁盘账单照样可以很大。维护者用 RTX 6000 Ada 得到的 3.72GB，也不能直接当成消费级 4GB 卡的兼容承诺。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/airllm-oom.png" alt="AirLLM 仓库保留的 CUDA 显存不足报错"></p>
+<p><em>图片来源：AirLLM 官方仓库 assets 中的 CUDA 报错截图，2026-12-03 查阅。</em></p>
+<h2>第一条回复只生成 16 个 token</h2>
+<p>在已装好兼容 PyTorch 的 NVIDIA 环境里，新建 Python 虚拟环境，再运行 <code>python -m pip install airllm</code>。第一次挑仓库对话示例里的 <code>Qwen/Qwen2.5-7B-Instruct</code>。如果手边已有下载好的兼容权重，可以把模型参数换成本地目录。</p>
+<ol>
+<li>用 <code>AutoModel.from_pretrained</code> 加载模型。给缓存盘留出下载与拆分空间。仓库提供 <code>layer_shards_saving_path</code>，可以把分片放到空闲的 SSD。</li>
+<li>给模型一条固定的短消息，用 <code>model.tokenizer.apply_chat_template</code> 套用对话模板，把输入张量移到模型设备。先把 <code>max_new_tokens</code> 设成 16，再慢慢拉长。</li>
+<li>保存首次准备时间，再用同一条输入跑第二次，记录首字等待、总耗时和峰值显存。用仓库示例里的 <code>TextStreamer</code>，回复开头出来时就能看见输出。</li>
+</ol>
+<p>第一次下载、分片和生成挤在一起，终端只给出一个总耗时，你很难分辨下一轮该换磁盘、缩提示词，还是先缩模型。用相同输入再跑一次，可以把准备工作和日常请求的等待分开。正式用途如果会收长文本，再加一条实际长度的输入，观察显存与首字延迟是否跟着抬头。</p>
+<h2>显存降下来了，速度还要算一次</h2>
+<p>生成每个新 token 都要过一遍模型的层。即使系统缓存能帮忙，权重搬运和 GPU 计算仍然要协调。长文生成会把这项成本重复很多次。高频聊天、多人并发或交互式补全，最容易让你感受到这一段等待。</p>
+<p>仓库的块量化示例中，未压缩、8 位和 4 位三种配置的用时分别是 449、237、157 秒。那是项目展示的一组结果。换模型、磁盘或输入长度，比例都可能改变。试压缩时，用同一条提示留存生成内容，才能把速度和结果质量放在一起比较。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/airllm-airllm2-time.png" alt="AirLLM 官方示例对比三种压缩配置的推理用时"></p>
+<p><em>图片来源：AirLLM 官方 README 块量化用时图，2026-12-03 查阅。</em></p>
+<p>比配置时可以再记两项：缓存盘实际增长了多少、显卡跑完一条之后多久能接第二条。前者决定能同时常备几套权重，后者决定实验能否做成日常工作。主模型固定后，只换输出长度或分片所在磁盘，每轮改一个条件，差异更容易解释。</p>
+<p>最适合先试的是偶尔才需要的大模型结果。例如让大模型和常驻显存的小模型各写一条相同格式的回复，比较谁更容易遵守约束。又或者把一批允许慢慢生成的离线任务交给它，看看输出差异值不值得等待。跑个极大的模型截图容易四处转发，选出一个每天愿意用的配置才需要这些记录。</p>
+<p>AirLLM 把本地推理的选择从「这张卡装得下多大」推到了「我肯用多少磁盘和等待时间，换一次大模型输出」。</p>
+<h2>🔗 引用链接</h2>
+<ul>
+<li><a href="https://github.com/trending/jupyter-notebook?since=daily" target="_blank" rel="noopener">GitHub Trending Jupyter Notebook 日榜</a></li>
+<li><a href="https://github.com/lyogavin/airllm" target="_blank" rel="noopener">AirLLM 官方仓库与上手文档</a></li>
+<li><a href="https://raw.githubusercontent.com/lyogavin/airllm/94396687508b09af5696556755e21e89b55b5035/assets/oom.png" target="_blank" rel="noopener">AirLLM 仓库 CUDA 报错原图</a></li>
+<li><a href="https://github.com/lyogavin/airllm/releases" target="_blank" rel="noopener">AirLLM 发布记录</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>

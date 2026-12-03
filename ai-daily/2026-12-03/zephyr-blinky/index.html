@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zephyr 登上 GitHub C 榜第 2，两条命令点亮开发板 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-03</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-03</span><span class="tag-pill">AI Daily</span></div>
+      <h1>Zephyr 登上 GitHub C 榜第 2，两条命令点亮开发板</h1>
+<p>嵌入式开发的第一次胜利，往往是一颗小灯开始闪。Zephyr 把它做成可迁移的样例：保留应用里的 GPIO 调用，换个支持相同设备树别名的板级目标，就能让另一块板跑同一份代码。12 月 3 日午班抓取时，Zephyr 登上 GitHub Trending C 日榜第 2，累计 17,243 星，榜单显示今日新增 11 星。</p>
+<h2>要点速览</h2>
+<ul>
+<li>Zephyr 是嵌入式实时操作系统，Blinky 是一条很短的上手路线。</li>
+<li>应用用设备树别名 <code>led0</code> 找到板载 LED，板级描述提供引脚和有效电平。</li>
+<li>工具链准备好以后，两条 <code>west</code> 命令可以编译并烧录样例。</li>
+<li>想写带采样和通信的设备程序，可以从闪灯继续走到线程调度。</li>
+</ul>
+<h2>同一段 C，怎么点亮不同的板</h2>
+<p>在裸机练手代码里，开发者常常直接写寄存器号或 GPIO 编号。换到另一块板，LED 可能挂到了另一个控制器上，也可能从高电平点亮改成低电平点亮。代码里要是散落了多个这样的常量，换硬件就得把它们一处处掏出来。</p>
+<p>Zephyr 的 Blinky 从设备树读取 <code>led0</code>，再用 GPIO API 配置和翻转它。应用关心的是「用户灯」这个角色，板级文件告诉构建系统它对应哪个引脚。样例文档还展示了低电平有效的描述，让同一个应用动作在不同接线下保留亮灭的含义。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/zephyr-board.jpg" alt="Zephyr 官方文档中的 Nordic nRF52840 DK"></p>
+<p><em>图片来源：Zephyr 官方 nRF52840 DK 板卡文档，2026-12-03 查阅。</em></p>
+<p>这也是实时操作系统值得动手的地方。可以从会亮的一块板开始，再把固件迁到另一块板，亲手看到哪些代码跟着硬件走，哪些仍然留在应用里。后续加外接传感器时，驱动、设备树和应用之间的分工更容易看懂。</p>
+<h2>两条命令，把样例烧到手边的板上</h2>
+<p>先按官方入门指南装好 Zephyr 工作区和 SDK，再按板卡指南装好默认烧录工具 nrfutil。在含 <code>samples/basic/blinky</code> 的 Zephyr 源码目录执行下面的命令。这里用 nRF52840 DK 作示范，借助板载调试接口把开发板连上电脑。</p>
+<ul>
+<li>编译用 <code>west build -b nrf52840dk/nrf52840 samples/basic/blinky</code>。</li>
+<li>烧录用 <code>west flash</code>。</li>
+</ul>
+<ol>
+<li>等构建和烧录都返回成功，板上的用户灯会循环亮灭。打开开发板控制台，还能看到样例输出的 LED 状态。</li>
+<li>改一下样例的休眠时长，再编译和烧录。你改的是应用节奏，这一步仍然用同一份板级引脚描述。</li>
+<li>手头有第二块支持 <code>led0</code> 的板，就把它的目标名填进构建命令，为它用一个新的构建目录。观察同一段闪灯代码搬过去后，亮起来的是哪颗灯。</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>遇到的现象</th>
+<th>可以从哪里入手</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>编译提示缺少 <code>led0</code></td>
+<td>在目标板的设备树找 LED 别名，并确认板上有 GPIO 用户灯</td>
+</tr>
+<tr>
+<td>构建成功，烧录报错</td>
+<td>查看板卡文档支持的烧录方式和调试连接</td>
+</tr>
+<tr>
+<td>想同时加串口或传感器</td>
+<td>留住能运行的闪灯版本，再单独增加采样任务</td>
+</tr>
+</tbody></table>
+<p>第一轮选文档里支持、带用户灯和调试接口的板，遇到问题就能顺着构建、烧录、控制台三个环节往前找。要是灯已经闪了、控制台却没有文字，先回到板卡指南确认串口和终端设置，免得把显示问题混进应用里。换目标板时保留原先的构建目录，也方便随手烧回手边那块已跑通的板。</p>
+<h2>灯还在闪，采样和通信也能各忙各的</h2>
+<p>当程序只有闪灯循环，休眠、唤醒，再翻转 GPIO 就够了。加进一个定时采样任务、一个数据上报任务之后，调度就有了实际意义。想象串口正输出一批日志，此时采样线程已准备好，谁先跑会影响数据什么时候进缓冲区。</p>
+<p>Zephyr 文档用两幅图展示协作式和抢占式场景。协作线程通常继续执行，直到主动交出 CPU 或进入等待状态，高优先级线程就绪也可能要等它。协作适合让一段短工作连续完成，遇到长循环就得安排让出的机会。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/zephyr-cooperative.png" alt="Zephyr 官方协作式调度时间线"></p>
+<p><em>图片来源：Zephyr 官方 Scheduling 文档协作式调度图，2026-12-03 查阅。</em></p>
+<p>在抢占式场景中，更高优先级的就绪线程可以抢占正在运行的抢占线程。把采样和日志都放进程序后，可以让它们在控制台各自打印时间戳，再调整任务拆分，观察忙时哪条日志会先出现。闪灯依然是个直接的观察点，精确测延迟可以用板上计时器或外部仪器。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/zephyr-preemptive.png" alt="Zephyr 官方抢占式调度时间线"></p>
+<p><em>图片来源：Zephyr 官方 Scheduling 文档抢占式调度图，2026-12-03 查阅。</em></p>
+<p>闪灯也可以当作调试搭档。在采样线程拿到新值时翻转另一颗灯，串口只在缓冲区累积到一定数量时输出。这样你可以先用肉眼看任务是否还在前进，再用仪器测信号间隔，避免把串口打印本身的耗时误当成采样周期。</p>
+<p>如果手边暂时没有第二块板，先在同一块板上练一次改周期，再对照板级文件找出 led0 的 GPIO 节点。从应用一路追到控制器，比拿着一份板卡引脚图猜宏的含义简单。</p>
+<p>真要迁移产品，还得处理驱动支持、功耗和板级配置。设备树可以固定硬件连接的表达方式，调度器能帮任务分配执行机会，整机时序仍要在目标板和真实工作负载下量。先用这颗灯把开发链路走通，再把第一只传感器接进来，改动少，反馈也快。</p>
+<p>Zephyr 最好玩的入门方式，是先让第一颗灯闪起来，再把同一份应用带到第二块板上。</p>
+<h2>🔗 引用链接</h2>
+<ul>
+<li><a href="https://github.com/trending/c?since=daily" target="_blank" rel="noopener">GitHub Trending C 日榜</a></li>
+<li><a href="https://github.com/zephyrproject-rtos/zephyr" target="_blank" rel="noopener">Zephyr 官方仓库</a></li>
+<li><a href="https://docs.zephyrproject.org/latest/develop/getting_started/index.html" target="_blank" rel="noopener">Zephyr 官方入门指南</a></li>
+<li><a href="https://docs.zephyrproject.org/latest/samples/basic/blinky/README.html" target="_blank" rel="noopener">Blinky 官方样例</a></li>
+<li><a href="https://docs.zephyrproject.org/latest/boards/nordic/nrf52840dk/doc/index.html" target="_blank" rel="noopener">nRF52840 DK 板卡文档</a></li>
+<li><a href="https://docs.zephyrproject.org/latest/kernel/services/scheduling/index.html" target="_blank" rel="noopener">Zephyr 调度文档</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
