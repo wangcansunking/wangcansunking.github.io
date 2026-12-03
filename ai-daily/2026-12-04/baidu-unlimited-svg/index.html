@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>百度用 5 亿活跃参数，把截图变回可编辑的 SVG — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-04</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-04</span><span class="tag-pill">AI Daily</span></div>
+      <h1>百度用 5 亿活跃参数，把截图变回可编辑的 SVG</h1>
+<p>一张旧流程图只剩截图时，改一个箭头往往得先重画半张图。百度文心多模态团队开源的 Unlimited-SVG 直接吐出 SVG 路径和形状，每生成一个词元只激活约 5 亿参数。结果可以打开、移动和改色，图片终于又有了可编辑的部件。</p>
+<h2>要点速览</h2>
+<ul>
+<li>Unlimited-SVG 接受位图并生成结构化 SVG，公开模型权重和推理代码。</li>
+<li>模型沿用 DeepSeek-OCR 路线，将 2048 × 2048 的输入图压成 1024 个视觉词元。</li>
+<li>百度展示了照片、图表等案例，公开材料的说服力主要来自样张，性能与质量仍需放到具体场景里判断。</li>
+</ul>
+<h2>把截图变回一张可以改的图</h2>
+<p>位图记录每个像素是什么颜色。SVG 可以记录一条路径从哪里出发、经过哪几个控制点、填什么颜色，还能把路径分组。已经丢掉源文件的图，若能还原出这样的结构，就有机会继续编辑。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/baidu-city.jpg" alt="百度文心 Unlimited-SVG 官方案例，城市夜景原图（左）与 SVG 渲染（右）"></p>
+<p><em>图片来源：百度文心 Unlimited-SVG 官方案例，城市夜景原图（左）与 SVG 渲染（右），取图于 2026-12-04。</em></p>
+<p>很多传统描摹工具会沿颜色边界追踪，将轮廓变成形状。Unlimited-SVG 则试图按场景重绘：把相邻图形拆开、处理遮挡关系，再按前后顺序写成矢量代码。官方样张展示了照片中若干视觉层次。</p>
+<p>比如城市夜景，肉眼能把天空、建筑轮廓和车灯分成三个层次。位图里这三者都只是一堆像素；重绘后，设计师有机会单独移动一条车灯轨迹，或替换天空底色。能改多少，取决于生成的结构有多规整。</p>
+<h2>一次吃下整张 2048 图，输出可以很长</h2>
+<p>真正拖累处理速度的有两头。输入图越来越大，视觉表示会吃掉上下文；输出也常超过一万词元，因为一个复杂画面里有许多形状，每条路径都需要坐标、颜色和顺序。</p>
+<p>百度沿用 DeepSeek-OCR 的 DeepEncoder，把完整的 2048 × 2048 输入表示压到 1024 个视觉词元。随后，混合专家解码器逐个生成词元，每一步只调用一部分参数，对应官方给出的约 5 亿活跃参数。</p>
+<table>
+<thead>
+<tr>
+<th>环节</th>
+<th>官方披露</th>
+<th>对工作流的影响</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>读图</td>
+<td>2048 × 2048 输入，1024 视觉词元</td>
+<td>一次编码整张图的布局</td>
+</tr>
+<tr>
+<td>生成</td>
+<td>每词元约 5 亿活跃参数</td>
+<td>解码只使用参数子集</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>复杂案例可超过 1 万 SVG 词元</td>
+<td>路径多时生成时间与文件复杂度仍会上升</td>
+</tr>
+</tbody></table>
+<p>每步激活规模主要描述计算路径。运行时还要加载模型权重并容纳长序列，显存需求与精度、序列长度和推理后端有关。官方 README 给出了 Transformers 与 vLLM 的运行路线，示例使用 CUDA。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/baidu-chart.jpg" alt="百度文心 Unlimited-SVG 官方案例，净利润与增速图表原图（左）与 SVG 渲染（右）"></p>
+<p><em>图片来源：百度文心 Unlimited-SVG 官方案例，净利润与增速图表原图（左）与 SVG 渲染（右），取图于 2026-12-04。</em></p>
+<h2>设计师得到的是一份能继续工作的底稿</h2>
+<p>技术图、图标、产品框图是最直观的场景。它们往往有轮廓清楚的独立元素，改图的人也知道哪些箭头、文字和形状该分开。可编辑 SVG 能把手工重画变成挑出有问题的地方逐步修订。</p>
+<p>图表尤其值得画红线。即使网格、标签和曲线高度看起来相像，SVG 重绘也只是恢复图形，图里的真实数据还有赖原表。字体缺失时，重新渲染也可能改变字宽和换行。需要更新数据时，用原始数据重新绘图更稳妥。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/baidu-nature.jpg" alt="百度文心 Unlimited-SVG 官方案例，山谷彩虹原图（左）与 SVG 渲染（右）"></p>
+<p><em>图片来源：百度文心 Unlimited-SVG 官方案例，山谷彩虹原图（左）与 SVG 渲染（右），取图于 2026-12-04。</em></p>
+<p>照片的目标可能恰好相反。为了做海报或网页视觉，设计师往往愿意用更少的形状保留视觉印象。阴影和光线则很难以很少路径完全复现。两种需求都会从可编辑文件受益，但最终接受的误差不一样。</p>
+<h2>先看图层，再决定把哪类任务交给它</h2>
+<p>一个直接的起点是从项目案例库拿一份官方 SVG，在浏览器看整体渲染，再放进支持 SVG 的编辑器。选一根细线、改一块底色、把一个前景对象向旁边拖动，很快就能看出对象是否能独立操作。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/baidu-cad.jpg" alt="百度文心 Unlimited-SVG 官方案例，圆柱储罐图原图（左）与 SVG 渲染（右）"></p>
+<p><em>图片来源：百度文心 Unlimited-SVG 官方案例，圆柱储罐图原图（左）与 SVG 渲染（右），取图于 2026-12-04。</em></p>
+<p>团队也可以用自家的三张图做小样：一张简单图标、一张有密集标签的图表、一张有遮挡的照片。这样能把文件大小、细节保留和可编辑性分别看清，避免被单张成功样图牵着走。</p>
+<p>README 提到可根据图像类型调整采样温度，默认示例采用贪心生成。对线条和文字密集的图，官方建议较低温度；对自然场景，官方建议较高的范围以鼓励多样笔画。具体效果仍取决于输入和后端，同一项目应保存原始输入与生成版本，方便后续修改。</p>
+<p>文件进了编辑器，另一个问题才看得清：结构看起来相似，改起来可能天差地别。比如两支颜色一致的箭头，如果分别保存在独立路径中，改其中一支只需选中拖动；如果轮廓被拼成同一条复杂路径，就得先拆分才能修改。对需要反复迭代的设计稿，分组质量常比渲染截图更有价值。</p>
+<p>面对一批旧素材，可以优先转换来源明确、元素重复较少的图。把生成文件和原位图并排保留，后续同事既能接手路径，也能在缺字或轮廓走样时回到手边的参照。</p>
+<p>公开材料列举了多家前沿模型，现有案例能支撑的是这种任务确实可以在更小的活跃参数规模下完成。要给各家模型排位，还需要同一批图、相同输出限制，以及对 SVG 结构质量的统一量化比较。</p>
+<p>Unlimited-SVG 的价值在于把位图的恢复结果交还给编辑器，让旧图片重新进入设计与工程工作流。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://unlimited-svg.github.io/" target="_blank" rel="noopener">百度文心｜Unlimited SVG Works 项目主页</a></li>
+<li><a href="https://unlimited-svg.github.io/case/" target="_blank" rel="noopener">百度文心｜官方案例库</a></li>
+<li><a href="https://github.com/baidu/Unlimited-SVG" target="_blank" rel="noopener">百度｜GitHub 代码与推理说明</a></li>
+<li><a href="https://huggingface.co/baidu/Unlimited-SVG" target="_blank" rel="noopener">百度｜Hugging Face 权重与模型卡</a></li>
+<li><a href="https://arxiv.org/abs/2510.18234" target="_blank" rel="noopener">DeepSeek｜DeepSeek-OCR 论文</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
