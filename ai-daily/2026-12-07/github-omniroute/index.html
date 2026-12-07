@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniRoute 单日涨 221 星，两家模型 API 合到一个地址 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-07</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-07</span><span class="tag-pill">AI Daily</span></div>
+      <h1>OmniRoute 单日涨 221 星，两家模型 API 合到一个地址</h1>
+<p>主力模型一限流，编辑器、命令行和脚本跟着一起改地址？OmniRoute 想把这些客户端都接到一个本地端口，用一份模型组合决定主用和备用。12 月 7 日午班截稿时，它登上 GitHub TypeScript 日榜第 7，页面显示 92,640 星、今日新增 221 星。</p>
+<h2>要点速览</h2>
+<ul>
+<li><strong>一个入口</strong>：默认本地端口 20128，OpenAI 兼容客户端可以对接 <code>/v1</code>。</li>
+<li><strong>两个目标就够起步</strong>：用 Combo 为主模型和备用模型起一个固定名字，选择顺序策略。</li>
+<li><strong>一个数字陷阱</strong>：README 已把宣传口径与共享额度去重后的估算分别列出，实际可用量仍受上游约束。</li>
+<li><strong>代码工具需要多试一步</strong>：文本对话跑通之后，再尝试一次工具调用和一轮追问。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/source/omni-01-providers.png" alt="OmniRoute 上游供应商管理"></p>
+<p><em>图片来源：OmniRoute 仓库 Providers 截图（取图日期），2026-12-07。</em></p>
+<h2>稳定住客户端地址，再给模型取别名</h2>
+<p>网关的位置夹在客户端与上游之间。客户端拿的是 OmniRoute 签发的 Key，管理员在后台管理各个上游凭据。一旦有了两个上游，选择模型、处理限流和记录使用量就能集中到一处。它尤其适合已有多个正规 API 账户、日常用好几种开发工具的人。</p>
+<p>Combo 是这套工作流最直观的入口。比如建一个叫 <code>dev-chat</code> 的组合，第一位是每天用的模型，第二位是确定能处理同类任务的备用模型。客户端以后一直请求 <code>dev-chat</code>。需要切换备用模型时，在网关中调整就行。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/source/omni-02-combos.png" alt="OmniRoute Combos 列表"></p>
+<p><em>图片来源：OmniRoute 仓库 Combos 截图（取图日期），2026-12-07。</em></p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>路由方式</th>
+<th>用在什么场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>priority</td>
+<td>按指定顺序尝试</td>
+<td>希望首选模型和后备顺序清楚</td>
+</tr>
+<tr>
+<td>round-robin</td>
+<td>各目标默认成功三次后轮转</td>
+<td>轮流使用多个可用上游</td>
+</tr>
+<tr>
+<td>cost-optimized</td>
+<td>按目录输入价优先</td>
+<td>批量短文本，对输出差异容忍度高</td>
+</tr>
+</tbody></table>
+<p>先开 <code>priority</code> 更容易理解发生了什么。复杂策略可以把额度、延迟和缓存都纳入决策，但可用信息随上游而变。对日常结对编程来说，路由理由清楚、同一会话的输出稳定，通常比把每个策略都打开更有价值。</p>
+<h2>用两家已授权的 API 走完第一轮</h2>
+<ol>
+<li>确认 Node.js 符合官方要求。22 系列需从 22.22.2 起，安装表还列出 24 到 26 系列。按项目安装说明运行下面两行。</li>
+<li>打开 <code>http://localhost:20128</code>，设置后台密码，添加两个允许这种用法的上游。先分别试通，然后建 Combo 并颁发一个网关 Key。</li>
+<li>从同一台机器发一个文本请求。下例假设组合名为 <code>dev-chat</code>，环境变量存放刚创建的网关 Key。</li>
+</ol>
+<pre><code class="language-bash">npm install -g --ignore-scripts --include=optional omniroute
+omniroute
+</code></pre>
+<pre><code class="language-bash">curl http://localhost:20128/v1/chat/completions \
+  -H &quot;Authorization: Bearer $OMNIROUTE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;model&quot;:&quot;dev-chat&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;用一句话解释缓存命中&quot;}]}&#39;
+</code></pre>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/source/omni-09-endpoint.png" alt="OmniRoute API 入口和密钥页面"></p>
+<p><em>图片来源：OmniRoute 仓库 Endpoint 截图（取图日期），2026-12-07。</em></p>
+<p>文本跑通后，把支持自定义地址的客户端指向同一个端口。下一轮用一个可以轻松回退的仓库任务，比如读取两个文件后给出改动建议。再临时把备用模型移到第一位，用同一提示发一次请求，比较两边的工具调用和第二轮上下文衔接。</p>
+<p>尤其要留意工具名、结构化参数和流式输出。常规聊天接口能响应，只能说明这一条链路有效。有些客户端或模式走 Responses，有些要 Anthropic 的消息格式。项目也为部分工具标注了自定义地址支持范围，接入前可以直接对照。</p>
+<p>也可以把两个组合长期并排留着：一个只做短文本、整理日志，另一个专供能调用工具的编辑器。这样临时调整低成本线路时，手头正在进行的代码会话可以沿用原来的上游选择。</p>
+<h2>额度、缓存和出错时的那几秒</h2>
+<p>README 的额度图把两个数放在一起。约 117 亿 token/月是逐条相加、含已结束优惠的目录口径；约 1.11 亿/月才是项目按共享额度去重的估算。后者依旧来自目录，账户地区、注册资格、模型和当前上游规则决定你真正能用多少。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/source/omni-03-analytics.png" alt="OmniRoute Analytics 用量页面"></p>
+<p><em>图片来源：OmniRoute 仓库 Analytics 截图（取图日期），2026-12-07。</em></p>
+<p>接入后还应盯一眼回退成本。首选如果迟迟没响应，备用就算几秒出字，用户也已经等过第一段；备用若采用另一种模型，回答风格、工具行为和计费都可能变化。看延迟和请求记录时，顺手把命中的目标也记下来，容易读懂异常波动。</p>
+<p>网关还决定了内容可以流向哪里。同一个组合不要随意混放能接私有代码的上游与只接公开内容的上游。较稳妥的做法是给内部仓库单独建组合，把允许的去向写清楚，把缓存和日志留存按项目的数据规则设置好。</p>
+<p>OmniRoute 最值得先试的用法，是两条正规上游、一份顺序 Combo 和一个固定地址，把原来散在各个客户端里的切换集中起来。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/trending/typescript?since=daily" target="_blank" rel="noopener">GitHub TypeScript 日榜</a></li>
+<li><a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute 项目与快速上手</a></li>
+<li><a href="https://github.com/cheaper-inference/OmniRoute/blob/main/docs/routing/AUTO-COMBO.md" target="_blank" rel="noopener">路由策略说明</a></li>
+<li><a href="https://github.com/cheaper-inference/OmniRoute/blob/main/docs/getting-started/FREE-TIERS-GUIDE.md" target="_blank" rel="noopener">免费层规则与额度说明</a></li>
+<li><a href="https://github.com/cheaper-inference/OmniRoute/tree/main/docs/screenshots" target="_blank" rel="noopener">官方产品截图</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
