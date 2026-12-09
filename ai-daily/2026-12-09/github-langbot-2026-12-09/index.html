@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LangBot 冲上 Python 日榜第 9，一个机器人接进多个群 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-09</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-09</span><span class="tag-pill">AI Daily</span></div>
+      <h1>LangBot 冲上 Python 日榜第 9，一个机器人接进多个群</h1>
+<p>一个内部知识库机器人，先给 Slack 写一遍，再给飞书接一次，第三次还要给测试同事加网页入口。真正反复搬的，常常是同一套模型、提示词和回答规则。</p>
+<p>LangBot 把这套逻辑安在一个后台，再让多个聊天入口指向它。12 月 9 日午班截稿时，它在 GitHub Trending 的 Python 日榜排第 9，累计 20,104 星，当天新增 282 星。前一天发布的 v4.12.1 增加了工作区侧栏搜索和附件读取。</p>
+<h2>要点速览</h2>
+<ul>
+<li>聊天平台接入和回答逻辑分开，同一套后端可以服务多个机器人。</li>
+<li>第一次可用 Docker Compose 在本地搭后台，先用网页入口跑通问答。</li>
+<li>已有 Dify 或 n8n 流程可以接进来，团队可以保留现成的业务逻辑。</li>
+<li>工作流画布能把群消息、命令和定时任务画出来，方便定位每一步的数据。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/langbot-web-bot.png" alt="LangBot 网页机器人的路由和 Chat 绑定"></p>
+<p><em>图片来源：LangBot 官方功能文档的网页机器人配置截图，2026-12-09。</em></p>
+<h2>群里谁来接，后台谁来答</h2>
+<p>在 LangBot 里，Bot 负责接平台消息，Chat 或 Workflow 负责处理对话。你可以让网页机器人和另一个平台的机器人指向同一个处理逻辑，同时给不同群设置自己的触发方式。</p>
+<p>比如办公用品问答，先写一份共用提示词，再给两个入口分别配置群聊规则。网页入口面向新员工，适合接连续提问；内部群只在有人点名机器人时回应。改请领流程时，维护一处业务逻辑就能覆盖两个入口。</p>
+<p>项目用 LiteLLM 统一调用模型。功能文档列了 OpenAI、Anthropic、DeepSeek、Ollama 等选项，也列出了 Dify、n8n 等现有流程的接入方式。已经有服务的团队可以把它留在原处，先补一层聊天入口，再决定要不要动后端。</p>
+<table>
+<thead>
+<tr>
+<th>你手头已有的东西</th>
+<th>从哪里接起</th>
+<th>先跑的任务</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一个模型 API</td>
+<td>模型设置和 Chat</td>
+<td>回答三条常见问题</td>
+</tr>
+<tr>
+<td>已上线的 Dify 或 n8n</td>
+<td>现有流程接入</td>
+<td>复用同一套知识库问答</td>
+</tr>
+<tr>
+<td>多个群的重复操作</td>
+<td>Workflow 和平台适配</td>
+<td>点名后返回固定格式的答复</td>
+</tr>
+</tbody></table>
+<h2>从本地后台发出第一条回复</h2>
+<p>先准备 Git 和 Docker Compose。按照官方文档，把代码克隆到可写目录，从 <code>LangBot/docker</code> 启动。第一次会拉取容器镜像，桌面系统记得先启动 Docker Desktop。</p>
+<pre><code class="language-bash">git clone https://github.com/langbot-app/LangBot
+cd LangBot/docker
+docker compose --profile all up -d
+</code></pre>
+<ol>
+<li>打开 <code>http://localhost:5300</code> 完成初始化。在模型页添加一个已有账号的服务，确认填的是该服务商对应的模型名和地址。</li>
+<li>建一个新的 Chat，写一条窄一点的规则，例如「只根据办公用品流程回答，缺少信息时指出要问哪个团队」。先在调试入口连续问两三次。</li>
+<li>增加一个网页机器人，把收到的消息路由到这个 Chat。准备加群时再为 Slack 或飞书配置对应适配器和凭据，并挑一个测试群先接。</li>
+</ol>
+<p>网页端可选择 Web Page Bot，保存后复制 Embed Code 提供的脚本。也可以打开仓库的 <code>examples/web-page-bot/index.html</code>，填本机地址和机器人的 UUID，先在浏览器试问一句。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/langbot-model.png" alt="LangBot Chat 的模型切换窗口"></p>
+<p><em>图片来源：LangBot 官方功能文档的模型配置截图，2026-12-09。</em></p>
+<p>可以拿三条真实问法试一轮。「怎么申请显示器」「审批人休假怎么办」「能不能绕过流程」。用这三条分别练习常规说明、流程例外和越界请求。</p>
+<p>网页入口答得顺，再加第二个平台。平台的应用配置、消息权限和回调方式仍各自独立。如果机器人能在私聊答、在群里装聋，第一站应是该平台的群聊触发条件和授权，模型暂时不用换。</p>
+<h2>一张画布也能接三种入口</h2>
+<p>工作流文档展示的画布支持平台事件、命令、定时和 Webhook 等起点。对于内部答疑，先用「收到消息」开头，传消息文本给模型，再把输出回到原会话。需要把人引向正式流程时，可以加一步判断，将指定主题交给固定回复。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/langbot-workflow.png" alt="LangBot 带三个入口的工作流画布"></p>
+<p><em>图片来源：LangBot 官方工作流文档的多入口画布截图，2026-12-09。</em></p>
+<p>也可以把查询和通知放在同一张画布。例如在收到 <code>/signup</code> 时把群消息交给登记逻辑，而定时触发只生成截止提醒。两者复用相同数据时，谁写、谁只读，最好在画布上保留清楚的路径。</p>
+<p>官方文档还展示了试跑后执行过的步骤变绿、回复出现在旁边的界面。这个视图在首次搭建时很省事。如果回复缺半截，沿着节点找输入值，往往能分辨是变量传丢了，还是平台最后一步的消息格式不对。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/langbot-workflow-run.png" alt="LangBot 工作流试跑和回复窗口"></p>
+<p><em>图片来源：LangBot 官方工作流文档的试跑截图，2026-12-09。</em></p>
+<h2>第二个群比第一个群更能说明问题</h2>
+<p>多平台的差异会在实际消息里露出来。富文本、附件、流式输出各有支持范围。一个入口能逐字输出，另一个可能只适合发完整回复。先用短文本跑通，涉及截图和长回复时，再查对应平台的能力表。</p>
+<p>另一个容易漏掉的是数据路径。把后台部署在自己电脑上，模型请求仍可能发往配置的云服务。想在本地处理输入，模型和相关插件也要一并考虑。第一次只拿非敏感材料试跑，排查时更容易限定问题范围。</p>
+<p>LangBot 最有说服力的时刻，就是你把已经能回答的机器人接入第二个入口，只改平台配置，就能把相同的服务带进另一个群。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/trending/python?since=daily" target="_blank" rel="noopener">GitHub Trending Python 日榜</a></li>
+<li><a href="https://github.com/langbot-app/LangBot" target="_blank" rel="noopener">LangBot 官方仓库</a></li>
+<li><a href="https://langbot.app/docs/en/deploy/langbot/docker" target="_blank" rel="noopener">LangBot 官方 Docker 部署指南</a></li>
+<li><a href="https://langbot.app/docs/en/insight/features" target="_blank" rel="noopener">LangBot 官方功能与平台列表</a></li>
+<li><a href="https://langbot.app/docs/en/usage/workflows" target="_blank" rel="noopener">LangBot 官方工作流文档</a></li>
+<li><a href="https://github.com/langbot-app/LangBot/releases/tag/v4.12.1" target="_blank" rel="noopener">LangBot v4.12.1 发布说明</a></li>
+<li><a href="https://langbot.app/docs/en/usage/platforms/webpage/" target="_blank" rel="noopener">LangBot 官方网页机器人说明</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
