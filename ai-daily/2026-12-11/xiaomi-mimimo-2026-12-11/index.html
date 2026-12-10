@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小米7000亿参数模型把22层跑两遍，只增0.74%追平扩容38% — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-11</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-11</span><span class="tag-pill">AI Daily</span></div>
+      <h1>小米7000亿参数模型把22层跑两遍，只增0.74%追平扩容38%</h1>
+<p>7000 亿参数已经足够大，小米却从一段走过的网络里再挤出一遍计算。小米 MiMo 团队与上海交大 LUMIA 实验室把 22 层走两遍，只多加 0.74% 参数，在三项智能体测试里做到了与增加 38% 参数的方案相近的成绩。更意外的是，它解题时还少写了不少 token。</p>
+<h2>要点速览</h2>
+<ul>
+<li>MiMiMo 建在 HySparse2 的混合专家模型上，第二遍复用专家权重，保留独立的注意力等参数。</li>
+<li>两种加深路线按相同计算量比较，参数分别增加 0.74% 和 38%。</li>
+<li>在 DeepSWE 上，MiMiMo 通过率是 44.0%，相比未循环模型的 23.0% 明显提高。</li>
+<li>三组测试的每次任务平均生成量少了 11% 至 36%，推理实际耗时还取决于每个 token 的计算和服务端实现。</li>
+</ul>
+<h2>一段 22 层，要走几遍才够</h2>
+<p>常规扩深会多加一组层。研究者把一个 22 层模块复制一份，给第二份独立权重，称作深度扩增。这样可以分别训练两段，但混合专家模型的大量参数都存在专家里，把模块整段复制会让模型明显变大。</p>
+<p>MiMiMo 仍然走完整的第二遍，只把专家参数绑在一起。注意力等部分有自己的参数，所以同一组专家两次收到的输入可以不同。两次都调用同一套专家，有点像同一个工作台返工一轮，第二轮手里多了上一轮处理过的信息。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/20261211-mimimo-architecture.png" alt="MiMiMo architecture 循环架构"></p>
+<p><em>图片来源：小米 MiMo 与上海交大 MiMiMo 预印本图 2，2026-12-08。</em></p>
+<p>论文还比较了完全共享的整段循环，以及每层先单独跑两次再去下一层的做法。同一组权重、不同执行顺序，成绩差得很明显。在作者的监督微调实验里，逐层循环的 DeepSWE 通过率为 22.7%，专家共享的整段循环则是 44.0%。</p>
+<p>只报参数量会把最关键的约束藏起来。第二次计算虽然重复使用专家，模型仍需要再跑一轮对应的网络。论文里的计算量对齐，是 MiMiMo 和复制整段的扩深方案之间的比较。原版只走一遍，单个 token 的计算路径本来就更短。</p>
+<h2>0.74% 对 38%，分数有多接近</h2>
+<p>三项结果来自 7000 亿级模型在 870 亿训练 token 的监督微调结束后。DeepSWE 是软件工程任务，AutomationBench 是自动化任务，第三项是研究团队内部测试。把两种扩深结果并排看，两个公开名称的测试略偏向复制方案，内部测试略偏向循环。</p>
+<table>
+<thead>
+<tr>
+<th>测试</th>
+<th align="right">MiMiMo</th>
+<th align="right">独立复制 22 层</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DeepSWE</td>
+<td align="right">44.0%</td>
+<td align="right">45.1%</td>
+</tr>
+<tr>
+<td>AutomationBench</td>
+<td align="right">44.3%</td>
+<td align="right">44.8%</td>
+</tr>
+<tr>
+<td>内部任务</td>
+<td align="right">49.7%</td>
+<td align="right">47.2%</td>
+</tr>
+</tbody></table>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/20261211-mimimo-benchmark.png" alt="MiMiMo benchmark 通过率和损失"></p>
+<p><em>图片来源：小米 MiMo 与上海交大 MiMiMo 预印本图 5，2026-12-08。</em></p>
+<p>训练曲线给出另一条线索。循环的最终验证损失为 0.571，复制方案是 0.573，未循环模型是 0.643。复制了两套专家的方案更能拟合训练数据，但循环在作者的验证集和留出集上更好。在这次训练里，额外的自由度没换来更多测试收益。</p>
+<p>这个差别和训练数据重复有关。团队把部分任务轨迹重复训练最多八次。共享权重的模型在训练集上拟合得没那么紧，却在重复来源的验证样本上保持了较低的损失。作者还用了较小的 12 层模型复查，发现更重的训练下，完全独立加深更容易过拟合。</p>
+<p>这给后训练团队出了一个实际选择题。高质量的长程智能体轨迹昂贵，往往会在不同轮次反复用。完全复制一套专家允许模型用更多参数消化这些数据，共享专家则把两遍计算绑在一起。两条路的价值，要结合数据规模与重复程度判断。</p>
+<h2>深算一遍，真能少写几万 token？</h2>
+<p>在 DeepSWE 上，未循环模型平均每次任务生成约 12.2 万 token，MiMiMo 约 8.3 万。请求次数也从 185 次缩到 123 次。在内部任务上，生成量从 7.7 万降到 4.9 万；AutomationBench 的降幅约 11%。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/20261211-mimimo-tokens.png" alt="MiMiMo tokens 每次任务的生成量"></p>
+<p><em>图片来源：小米 MiMo 与上海交大 MiMiMo 预印本图 9，2026-12-08。</em></p>
+<p>还有一种可能：模型碰到困难任务早早停下，平均输出自然会变短。作者另外只看两个模型都解决的题，DeepSWE 的生成量仍从 10.4 万降到 7 万。这个切分说明，至少在同样做成的部分任务上，循环模型确实少绕了一些弯。</p>
+<p>真正部署时，少生成一些 token、少往返几次，可能抵消更重的单步计算。收益到底落在速度、吞吐还是显存，要看请求长短、批量大小、专家并行和工具等待。论文给出了任务轨迹上的结果，完整服务账单还缺部署数据。</p>
+<p>从工程角度看，复制专家和复用专家的差异还会影响硬件布置。前者要放下更多权重，后者主要增加重复访问同一套专家的机会。即使两条路线的计算量对齐，权重如何分配到各张卡上仍会影响服务表现。</p>
+<p>架构路线也有自己的边界。三项测试集中在智能体任务，一项是内部测试。对这条路线的下一次考验，是换一批数据和任务后，复用专家是否还能保持类似的通过率和生成量优势。7000 亿参数规模本身也决定了实验离个人设备很远。</p>
+<p>MiMiMo 这次最有说服力的一点，是把计算深度、存储参数和解题步数拉开来看：同一套专家多工作一遍，有机会让整条任务链少走很多步。</p>
+<h2>🔗 来源</h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2612.13385" target="_blank" rel="noopener">小米 MiMo 与上海交大原始预印本</a></li>
+<li><a href="https://arxiv.org/pdf/2612.13385v1" target="_blank" rel="noopener">论文 PDF，图 2、5、9 与表 E.1</a></li>
+<li><a href="https://cn.technode.com/post/2026-12-10/xiaomi-mimimo-looped-language-model/" target="_blank" rel="noopener">动点科技 12 月 10 日报道</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
