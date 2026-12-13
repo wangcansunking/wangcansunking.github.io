@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VS Code 1.150：1个AI会话改2个仓库 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-13</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-13</span><span class="tag-pill">AI Daily</span></div>
+      <h1>VS Code 1.150：1个AI会话改2个仓库</h1>
+<p>后端把 total 改成 totalCents，前端还在读旧字段。让 AI 分别坐在两个仓库里写补丁，它可能给每边一套看似合理的解释，合在一起却连不上。</p>
+<p>微软 12 月 9 日发布的 VS Code 1.150，让同一个 Agents 窗口会话可以带上多个本地 Git 仓库。用一次小型接口迁移，就能体会这项实验功能少掉了哪几次来回切换。</p>
+<h2>要点速览</h2>
+<ul>
+<li>一次性任务可以用 Add Context → Folder 加目录，常见组合可以保存成 .code-workspace。</li>
+<li>Agents 窗口的多根会话目前只适用于本机会话，远程主机、Dev Containers 和云会话暂未支持。</li>
+<li>Changes 能按仓库筛选，两个仓库仍有各自的分支、提交和发布节奏。</li>
+<li>编辑器 Chat 还能附上调试上下文，字段类型不符时可以直接提供断点现场。</li>
+</ul>
+<h2>第一步，把前端和后端放进同一个本地会话</h2>
+<p>先选一对本地 Git 仓库，例如 shop-api 和 shop-web。临时任务打开 Agents 窗口后，直接在聊天里通过 <strong>Add Context → Folder</strong> 加第二个目录。官方说明，这个临时加目录的入口无需开启设置。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/vscode-1150-multi-root-agents-2026-12-13-vs-workspace.png" alt="VS Code Agents 创建可重复使用的多根工作区"></p>
+<p><em>图片来源：Microsoft VS Code 1.150 官方发布说明演示视频（Microsoft VS Code Agents 多根工作区演示），2026-12-09。</em></p>
+<p>如果经常一起维护，则看实验设置 <strong>sessions.workspaces.enabled</strong>，通过 <strong>New → New Workspace</strong> 保存组合，并指定默认目录。微软文档指出，AGENTS.md 和 .github/copilot-instructions.md 等自定义指令只从默认目录载入。</p>
+<p>这会影响你怎么布置任务。比如后端约定用整数分，前端的格式化规则却放在另一份仓库指令中。把前端规则的文件路径和要求写进首条提示，让助手主动打开并阅读它，省去一轮靠猜测来回返工。</p>
+<table>
+<thead>
+<tr>
+<th>当下要做什么</th>
+<th>从哪里进</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>临时补上另一个仓库</td>
+<td>Add Context → Folder</td>
+<td>现有会话加目录</td>
+</tr>
+<tr>
+<td>复用固定前后端组合</td>
+<td>New → New Workspace</td>
+<td>保存默认目录和工作区</td>
+</tr>
+<tr>
+<td>隔开手头工作</td>
+<td>New Worktree for All Folders</td>
+<td>为会话中的每个 Git 仓库创建工作树</td>
+</tr>
+</tbody></table>
+<h2>第二步，给两边一份共同的接口约定</h2>
+<p>这个练习用的是示例接口。把迁移拆成两轮，第一轮收集定义与消费点，第二轮才让 Agent 改代码。这样你能在改动前锁定金额单位和兼容策略。</p>
+<blockquote>
+<p>在 shop-api 找订单响应类型，在 shop-web 找所有 total 消费点。目标是新增整数分字段 totalCents，过渡期保留 total。先列出两边文件、转换规则和测试入口，等我确认再改。购物车 UI 优先读 totalCents，缺失时继续走旧逻辑，保留零金额的正确显示。</p>
+</blockquote>
+<p>特别留意零值。假如前端把数字 0 当作假值直接回退，就会把合法的零金额送进旧逻辑。把「新字段为 0」和「新字段实际缺失」各写成一个示例，助手才有完整的行为边界。</p>
+<p>如果团队想把后端、客户端和清理兼容字段分三次发，可以把顺序放进同一个任务描述。后端先加字段，客户端再兼容读取，最后才考虑删旧字段。有了两边完整上下文，助手也更容易发现旧报表或二次消费还没切换。</p>
+<h2>第三步，按仓库收补丁，卡住就带上断点</h2>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/vscode-1150-multi-root-agents-2026-12-13-vs-repos.png" alt="Agents 的 Changes 按 Git 仓库筛选"></p>
+<p><em>图片来源：Microsoft VS Code 1.150 官方发布说明演示视频（Microsoft VS Code Agents 仓库筛选演示），2026-12-09。</em></p>
+<p>一轮改完后，先在 <strong>Changes</strong> 筛到后端仓库，查看新增字段与序列化测试，再切到前端仓库，看读取逻辑和金额显示。对两个仓库分别运行项目自己的测试和类型检查，各自提交，便于后续独立回滚。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/vscode-1150-multi-root-agents-2026-12-13-vs-diff.png" alt="VS Code 1.150 多文件差异卡片"></p>
+<p><em>图片来源：Microsoft VS Code 1.150 官方发布说明（Microsoft VS Code 多文件差异卡片），2026-12-09。</em></p>
+<p>如果习惯在编辑器里放大差异，可通过 <strong>Open in Editor</strong> 交接工作区。1.150 的多文件 diff 同时改成每个文件一张卡片，切换文件时更容易把测试改动和业务改动对到同一处。</p>
+<p>编辑器 Chat 支持附上运行中或暂停的调试会话快照，也支持远程工作区和远程 Agent Host。快照提供运行时上下文，调试器仍由你控制。</p>
+<p>还在出错的话，在前端断点停住，到编辑器 Chat 里点 <strong>Add Context → Debug Session</strong>。也可以右键调用栈、Variables 或 Watch 中的相关项，选 <strong>Add to Chat</strong>，只带当前问题需要的那一部分。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/vscode-1150-multi-root-agents-2026-12-13-vs-debug.png" alt="VS Code 官方演示使用调试会话上下文诊断问题"></p>
+<p><em>图片来源：Microsoft VS Code 1.150 官方发布说明演示视频（Microsoft VS Code 调试会话演示），2026-12-09。</em></p>
+<p>可以先问一句「旧字段已经回退，为什么金额展示仍然偏大 100 倍？」让 Agent 结合暂停时的数值和类型找重复转换。业务测试用模拟订单，调试变量里有真实请求头或客户数据时，优先用同结构的本地样本复现。</p>
+<p>如果切换默认目录，把新会话的仓库名和各自运行命令也放进提示。一次覆盖两个仓库的会话容易长起来，让每轮交付分开列出后端和前端各改了什么、各跑了哪条命令，下一轮就能直接从剩下的问题开始。</p>
+<p>例如后端测试锁定响应值是 1234，前端测试则锁定它按原有币种格式显示为 12.34。两个断言围绕同一笔订单，各自落在所属的仓库里，团队以后升级 SDK 时也能用来保护这份约定。</p>
+<p>这个工作流尤其适合接口、共享类型和 SDK 升级等跨仓库工作。如果只在一个仓库里修样式，直接在原编辑器聊天更省事。需要的仓库、规则和运行现场都明确后，再扩大会话范围。</p>
+<p>让两个仓库共享同一份接口约定，再按各自的节奏提交和发布，一场小迁移就能省下许多来回复述。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://code.visualstudio.com/updates/v1_150" target="_blank" rel="noopener">Microsoft VS Code 1.150 发布说明及演示</a></li>
+<li><a href="https://code.visualstudio.com/docs/agents/run/agents-window#_work-across-multiple-folders-and-workspaces" target="_blank" rel="noopener">VS Code Agents 窗口的多文件夹工作区指南</a></li>
+<li><a href="https://code.visualstudio.com/docs/chat/copilot-chat-context#_add-debug-session-context" target="_blank" rel="noopener">VS Code Chat 调试上下文文档</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>

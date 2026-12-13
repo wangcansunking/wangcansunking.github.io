@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Megatron-LM 日榜第7，2张GPU跑训练 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-13</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-13</span><span class="tag-pill">AI Daily</span></div>
+      <h1>Megatron-LM 日榜第7，2张GPU跑训练</h1>
+<p>模型塞不进一张 GPU，工程师可以把一层切成几份，也可以把很多层分给不同 GPU。到了多机训练，这两刀切在什么位置，往往决定显卡是在算，还是在等。</p>
+<p>北京时间 12 月 13 日约 09:50 的榜单快照中，NVIDIA Megatron-LM 位列 GitHub Trending Python 日榜第 7，累计 18,715 星，榜单显示当天新增 14 星。想读懂大模型怎么分给一排 GPU，可以从它的双卡样例入手。</p>
+<h2>要点速览</h2>
+<ul>
+<li>Megatron-LM 面向生成模型的分布式预训练与后训练，Megatron Core 是其中可复用的训练基础库。</li>
+<li>TP 切层内运算，PP 切模型深度，DP 把不同样本分给模型副本。</li>
+<li>官方第一跑用两张 GPU 和模拟数据，跑通环境后还有 8 卡 Llama 3 8B 示例。</li>
+<li>组合并行策略能对付不同瓶颈。日榜只记录当时的热度，具体上榜原因未公开。</li>
+</ul>
+<h2>同样是 4 张卡，可以切出两种分工</h2>
+<p>英伟达的示意图只画了两层 Transformer，却把四张 GPU 的分工说明白了。两张卡合作算第一层，另外两张合作算第二层。卡组内部是张量并行，卡组之间是流水线并行。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/megatron-lm-training-2026-12-13-mega-split.png" alt="两层 Transformer 在四张 GPU 上结合张量和流水线并行"></p>
+<p><em>图片来源：NVIDIA 技术博客（NVIDIA 两层 Transformer 并行图），2021-04-12。</em></p>
+<table>
+<thead>
+<tr>
+<th>并行方式</th>
+<th>切开的对象</th>
+<th>主要取舍</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>张量并行 TP</td>
+<td>同一层中的权重或计算</td>
+<td>层内频繁通信，优先考虑快互联</td>
+</tr>
+<tr>
+<td>流水线并行 PP</td>
+<td>模型的层与阶段</td>
+<td>阶段之间交接，首尾会有空转</td>
+</tr>
+<tr>
+<td>数据并行 DP</td>
+<td>训练样本批次</td>
+<td>副本各吃不同样本，再同步梯度</td>
+</tr>
+<tr>
+<td>上下文并行 CP</td>
+<td>输入序列的长度维度</td>
+<td>分摊长序列激活，注意力仍需跨卡交换</td>
+</tr>
+</tbody></table>
+<p>如果显存卡在单层的大矩阵，TP 是直接的切法。如果一层能放下、很多层加起来放不下，PP 更贴近问题。序列一拉长就爆显存，则值得单独看 CP。先搞清楚是哪一块挤爆了显存，才知道下一张卡该帮哪一段。</p>
+<p>同样四张卡，用更多 TP 还是更多 PP，会改变通信发生的位置。TP 的层内协作通常比 PP 的阶段交接更频繁。多机上一个常见起点是把 TP 放到互联更快的节点内，再结合模型结构考虑跨节点 PP。</p>
+<p>这些切法还会改变你排查问题时看的日志。单卡显存峰值揭示哪一组难装下，阶段耗时能让你发现哪里拖慢交接。某个阶段同时负责嵌入层和末端输出时，也要留意它跟其他阶段的负载是否对称。</p>
+<h2>显卡明明有空，为什么还在排队</h2>
+<p>把一批样本拆成微批后，第一阶段可以处理后面的微批，同时把前一个交给下一阶段。不过刚启动时，尾部还没领到活。最后一批流出去时，前端也会陆续停下来。时间轴上的空白就是流水线气泡。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/megatron-lm-training-2026-12-13-mega-gpipe.png" alt="GPipe 调度中的前向、反向和流水线空闲区"></p>
+<p><em>图片来源：NVIDIA 技术博客（NVIDIA GPipe 调度图），2021-04-12。</em></p>
+<p>传统 GPipe 示例把一批前向排完再进入反向。1F1B 在预热后交替安排前向与反向，让较早的微批更早完成反向传播，释放其保留的激活。显存也要留给参数、梯度和优化器状态，这部分空间很值钱。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/megatron-lm-training-2026-12-13-mega-1f1b.png" alt="1F1B 调度在稳态交替执行前向和反向"></p>
+<p><em>图片来源：NVIDIA 技术博客（NVIDIA 1F1B 调度图），2021-04-12。</em></p>
+<p>微批大小和微批数量是两根不同的旋钮。微批太大容易顶到显存。每个全局批次里的微批太少，流水线更难填满。改动调度时，把序列长度和全局批大小写进实验记录，才分得清收益来自排程还是输入变了。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/13/megatron-lm-training-2026-12-13-mega-throughput.png" alt="不同批大小和流水线规模下的每卡吞吐量"></p>
+<p><em>图片来源：NVIDIA 技术博客（NVIDIA 流水线吞吐量图），2021-04-12。</em></p>
+<p>英伟达当年的弱扩展实验里，流水线阶段增加时模型也同步加深，每卡计算吞吐下降，批大小为 8 时更明显。这张图适合用来找调参方向。当前硬件、模型和互联都可能改写收益，实际吞吐要用同一口径重新量。</p>
+<h2>双卡第一跑，先把训练循环跑起来</h2>
+<ol>
+<li>从仓库根目录按 NVIDIA 的安装指南准备 GPU 环境。先让两张 GPU 对当前进程可见，并确认当前版本的依赖与驱动匹配。</li>
+<li>用官方模拟数据启动 <strong>torchrun --nproc_per_node=2 examples/run_simple_mcore_train_loop.py</strong>。第一轮用来熟悉进程启动、显存占用和训练日志。</li>
+<li>有相应硬件再看官方同样使用模拟数据的 8 卡 Llama 3 8B FP8 示例。换成自己的语料时，文档给出了从含 text 字段的 JSONL 预处理成 .bin 和 .idx 的路径。</li>
+</ol>
+<p>第一次调参，可以在同样的模型、序列长度和有效全局批大小下，只调整一个并行维度，记录峰值显存和稳态每步耗时。启动或编译阶段单独记，避免把一次性成本当成长时间的训练速度。</p>
+<p>有一台多卡机器、想熟悉分布式训练的人，可以先把双卡模拟实验当作锚点。再跑同样数量的训练步，比较吞吐的波动。若性能时快时慢，同时记录进程分别跑在哪张卡以及是否跨节点，方便回溯。</p>
+<p>有一组本地基线后，才值得动到更重的配置。比如继续加长序列，可以先记录峰值显存出现在哪个阶段，再决定要换并行策略还是减少微批大小。否则一口气把 GPU 数量、批次和序列都改了，下次很难复现。</p>
+<p>Megatron-LM 适合已经着手训练模型、需要在多卡之间分配计算和显存的团队。只想在个人电脑上聊天、跑推理或做应用原型，部署推理服务会更顺手。训练时关注的重点是正反向计算与参数更新。</p>
+<p>先从双卡样例摸清每一段训练在等谁，再决定把下一笔 GPU 预算花在显存、并行策略还是互联上。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/trending/python?since=daily" target="_blank" rel="noopener">GitHub Trending Python 日榜</a></li>
+<li><a href="https://github.com/NVIDIA/Megatron-LM" target="_blank" rel="noopener">NVIDIA Megatron-LM 仓库</a></li>
+<li><a href="https://docs.nvidia.com/megatron-core/developer-guide/latest/user-guide/parallelism-guide.html" target="_blank" rel="noopener">Megatron Core 并行策略指南</a></li>
+<li><a href="https://docs.nvidia.com/megatron-core/developer-guide/latest/get-started/quickstart.html" target="_blank" rel="noopener">Megatron Core 第一次训练</a></li>
+<li><a href="https://developer.nvidia.com/blog/scaling-language-model-training-to-a-trillion-parameters-using-megatron/" target="_blank" rel="noopener">NVIDIA 技术博客原文及图表</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
