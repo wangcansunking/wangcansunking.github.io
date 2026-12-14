@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索框越打越错？用 Cursor Debug Mode 追两条请求 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-14</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-14</span><span class="tag-pill">AI Daily</span></div>
+      <h1>搜索框越打越错？用 Cursor Debug Mode 追两条请求</h1>
+<p>你在搜索框里先输「a」，再输「ab」，界面短暂显示了正确结果，却又跳回「a」。这种问题拿代码给 AI 看，它能给出好几种说法，真正发生了什么要等程序跑起来。用两条故意错开完成时间的请求，就能练习 Cursor Debug Mode 最实用的流程。</p>
+<h2>要点速览</h2>
+<ul>
+<li>Debug Mode 会先读代码、列假设，再插入临时日志，等你操作应用并复现。</li>
+<li>两条请求只需要记录序号、阶段和耗时，就能把响应乱序与重复发送分开。</li>
+<li>让代理在拿到日志后再改业务代码。修复后重放同一组操作，顺手补上回归测试。</li>
+<li>下文是本地练习。配图是 Cursor 官方另一则调试演示，展示对应的操作环节。</li>
+</ul>
+<h2>第一步，把偶发问题变成固定动作</h2>
+<p>可以挑一页已有的本地搜索原型，将网络调用换成走定时器的 mock。让查询 a 在 800 毫秒返回，ab 在 100 毫秒返回。两次输入间隔控制在 200 毫秒左右。如果组件自带防抖，可以在练习里直接调用请求函数两次，保持两个调用都实际发出。</p>
+<p>先保留旧写法：请求返回就更新结果列表。这样两条结果的先后顺序只取决于回调完成时间。让两份 mock 返回不同内容，例如苹果和杏子，界面是否跳回旧状态一眼便知。这个小样例用固定延迟代替真实网络，反复跑时也能控制顺序。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261214-cursor-intro.jpg" alt="Cursor 官方调试演示中的问题描述与初步分析"></p>
+<p><em>图片来源：Cursor 官方 Debug Mode 发布文《Describe the bug》演示画面，2025-12-10。</em></p>
+<p>在 Agent 的模式菜单里选 Debug。当前这项功能的说明位于 Grok Build 文档的 Agents Window 章节。先交代可观察到的现象，再交代触发方法。把已有预期写具体，代理就能把日志放到能区分假设的位置。可以把下面这段直接发给它：</p>
+<blockquote>
+<p>在本地搜索页先发 a，再发 ab，两条都应实际发出。最终列表偶尔回到 a。先写出可能原因，只加临时日志。请记录请求发出、返回和结果写入三个阶段，用递增序号关联同一次请求，记录模拟延迟和时间戳。等我复现再改逻辑。</p>
+</blockquote>
+<h2>第二步，让日志把两条请求接起来</h2>
+<p>代理添加埋点后，按界面提示运行应用并重演刚才的动作。看日志时先按序号把同一次请求串起来。若 a 先发、ab 先完成，随后 a 又调用了写入列表的函数，界面被旧结果覆盖就有了完整解释。若 ab 从未发出，就该沿输入事件和防抖去找原因。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261214-cursor-repro.jpg" alt="Cursor 官方演示中的复现步骤与完成复现入口"></p>
+<p><em>图片来源：Cursor 官方 Debug Mode 发布文《Reproduce the bug》演示画面，2025-12-10。</em></p>
+<table>
+<thead>
+<tr>
+<th>日志里看到的顺序</th>
+<th>可以继续追的代码</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a、ab 都发出，a 最后写入</td>
+<td>响应写回列表的条件</td>
+</tr>
+<tr>
+<td>ab 一直没发出</td>
+<td>防抖计时器、输入事件和查询触发器</td>
+</tr>
+<tr>
+<td>同一序号写入两次</td>
+<td>订阅、事件处理或状态提交路径</td>
+</tr>
+</tbody></table>
+<p>起步时只记请求序号、时间和有没有写入就够了。有些真项目的查询词来自客户输入，接口响应还可能带用户信息。把真实内容换成 mock，用布尔值或长度表示结果，既能保留时间关系，也能避免把业务字段放进发送给代理的调试上下文。</p>
+<h2>第三步，先解决旧结果写回，再试空输入</h2>
+<p>对这个练习，可以在每次开始搜索时记下最新请求序号。发现结果返回时的序号已经落后，就跳过列表写入。若真实项目已经用 AbortController 取消旧请求，也要留意错误、加载状态和空搜索这几条路径：清空输入之后，仍在路上的旧回调同样可能把列表重新填上。</p>
+<p>先让 Cursor 提出最小改动，保留原来的两组假数据和强制延迟。修完后重放同样的顺序，理想的日志是 ab 写入，a 较晚返回却跳过写入。接着再试一回连续输字后清空，确认空列表不会被残留结果填满。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261214-cursor-fixed.jpg" alt="Cursor 官方演示中确认问题解决后的界面"></p>
+<p><em>图片来源：Cursor 官方 Debug Mode 发布文《Verify the fix》演示画面，2025-12-10。</em></p>
+<p>Cursor 的官方流程会在你确认问题解决后清理临时埋点。此时查看一次改动，把临时日志和真正需要留下的业务改动分清。最后用测试的延迟或手动控制的 Promise 让两个响应固定按反序回来，断言最后显示 ab。这样测试可以反复跑，也无需每次按同一个打字速度。</p>
+<p>这套方法也适合切换标签后显示旧列表、翻页时列表倒退、切换筛选条件后旧结果回填。业务名词变了，依然可以先建立请求身份，再记录发出、返回和生效三个时间点。能从错误画面倒着找到是哪一次写入，代理就有了可以直接动手的落点。</p>
+<p>如果问题稳定发生在纯函数里，两组输入加一个小测试通常就够了。Debug Mode 的长处发挥在事件先后、异步回调和状态变化交错的时候。先把复现步骤缩成几秒钟，之后每次加一条日志或改一行代码，都能马上看见因果链发生了什么变化。</p>
+<p>日志也可以保留一次失败前后的完整顺序作为团队讨论材料。把两次发出、两次返回和两次写入压成六行，再附上修复后的结果，接手的人就能在自己的机器上复现。开发者仍然掌握要重放哪组动作、要保留哪条回归测试。</p>
+<p>用 Debug Mode 抓异步问题，最划算的一条日志往往只是「第几次请求，在什么时候写回」。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://cursor.com/blog/debug-mode" target="_blank" rel="noopener">Cursor 官方 Debug Mode 发布文与三段操作演示</a></li>
+<li><a href="https://docs.grok.com/build/agents-window/agent/debug-mode" target="_blank" rel="noopener">当前 Debug Mode 操作文档</a></li>
+<li><a href="https://cursor.com/changelog/04-14-26" target="_blank" rel="noopener">Cursor CLI 加入 Debug Mode 的更新说明</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
