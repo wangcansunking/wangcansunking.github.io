@@ -35,6 +35,28 @@ const PRODUCTS = {
   },
 };
 
+// ---------- ai-daily category labels (2026-12-16) ----------
+// frontmatter `category` → 中文栏目名。缺失或不在表内的旧栏目值一律回退为 "AI Daily"。
+const CATEGORY_LABELS = {
+  'ai-daily': 'AI Daily',
+  'github-trending': 'GitHub Trending',
+  'big-tech-models': '大厂与大模型',
+  'ai-tools-practice': 'AI 工具实践',
+  'skill-daily': '每日一个 Skill',
+  'china-ai': '国内 AI',
+  'hardware-tech': '硬件科技',
+  'people': '人物',
+};
+const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS);
+const FALLBACK_CATEGORY = 'ai-daily';
+function normalizeCategory(raw) {
+  const c = String(raw ?? '').trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, c) ? c : FALLBACK_CATEGORY;
+}
+function categoryLabel(cat) {
+  return CATEGORY_LABELS[normalizeCategory(cat)];
+}
+
 // ---------- Marked config ----------
 marked.use({
   gfm: true,
@@ -165,8 +187,9 @@ function listPageHtml({ config, items }) {
       </header>
       <ul>
         ${its.map((i) => `
-          <li>
+          <li${i.category ? ` data-category="${escapeAttr(i.category)}"` : ''}>
             <a class="item" href="/${escapeAttr(i.href)}">
+              ${i.category ? `<div class="item-cat"><span class="cat-tag">${escapeHtml(categoryLabel(i.category))}</span></div>` : ''}
               <div class="item-title">${escapeHtml(i.title)}</div>
               ${i.desc ? `<div class="item-desc">${escapeHtml(i.desc)}</div>` : ''}
             </a>
@@ -175,6 +198,76 @@ function listPageHtml({ config, items }) {
       </ul>
     </section>`;
   }).join('');
+
+  // category filter (only for products whose items carry a category, i.e. ai-daily)
+  const withCat = items.filter((i) => i.category);
+  let filterHtml = '';
+  let filterAssets = '';
+  if (withCat.length > 0) {
+    const counts = new Map();
+    for (const i of withCat) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
+    const present = CATEGORY_ORDER.filter((c) => counts.has(c));
+    filterHtml = `
+    <nav class="cat-filter" aria-label="按栏目筛选" hidden>
+      <button type="button" class="cat-btn is-active" data-filter="all" aria-pressed="true">全部 <span class="n">${withCat.length}</span></button>
+      ${present.map((c) => `<button type="button" class="cat-btn" data-filter="${escapeAttr(c)}" aria-pressed="false">${escapeHtml(CATEGORY_LABELS[c])} <span class="n">${counts.get(c)}</span></button>`).join('\n      ')}
+    </nav>`;
+    filterAssets = `
+  <style>
+    .cat-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+    .cat-filter[hidden] { display: none; }
+    .cat-btn { font: inherit; font-size: 0.85rem; padding: 4px 12px; cursor: pointer; background: var(--surface-1); border: 1px solid var(--hairline); color: inherit; border-radius: var(--r-pill); }
+    .cat-btn .n { opacity: 0.6; font-size: 0.75rem; margin-left: 2px; }
+    .cat-btn:hover { border-color: var(--primary-hover); }
+    .cat-btn.is-active { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
+    .cat-btn.is-active .n { opacity: 0.85; }
+    .item-cat { margin-bottom: 6px; }
+    .cat-tag { display: inline-block; padding: 1px 9px; background: var(--surface-1); border: 1px solid var(--hairline); color: var(--primary-hover); border-radius: var(--r-pill); font-size: 0.72rem; }
+    .archive .group[hidden], .archive .group li[hidden] { display: none; }
+  </style>
+  <script>
+  (function () {
+    var nav = document.querySelector('.cat-filter');
+    if (!nav) return;
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.archive .group'));
+    var btns = Array.prototype.slice.call(nav.querySelectorAll('.cat-btn'));
+    function apply(f) {
+      groups.forEach(function (g) {
+        var shown = 0;
+        Array.prototype.forEach.call(g.querySelectorAll('li'), function (li) {
+          var ok = f === 'all' || li.getAttribute('data-category') === f;
+          li.hidden = !ok;
+          if (ok) shown++;
+        });
+        g.hidden = shown === 0;
+        var c = g.querySelector('.group-head .count');
+        if (c) c.textContent = shown + ' posts';
+      });
+      btns.forEach(function (b) {
+        var on = b.getAttribute('data-filter') === f;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var f = b.getAttribute('data-filter');
+        apply(f);
+        try {
+          var u = new URL(location.href);
+          if (f === 'all') u.searchParams.delete('cat'); else u.searchParams.set('cat', f);
+          history.replaceState(null, '', u.pathname + u.search + u.hash);
+        } catch (e) {}
+      });
+    });
+    nav.hidden = false;
+    var init = 'all';
+    try { init = new URL(location.href).searchParams.get('cat') || 'all'; } catch (e) {}
+    if (!btns.some(function (b) { return b.getAttribute('data-filter') === init; })) init = 'all';
+    if (init !== 'all') apply(init);
+  })();
+  </script>`;
+  }
 
   const empty = items.length === 0
     ? `<div class="empty"><div class="icon">📭</div>暂无内容。<br><a href="${escapeAttr(config.repoUrl)}" target="_blank" rel="noopener">→ 查看 GitHub repo</a></div>`
@@ -196,8 +289,9 @@ function listPageHtml({ config, items }) {
         <a href="${escapeAttr(config.repoUrl)}" target="_blank" rel="noopener">GitHub repo →</a>
       </div>
     </header>
+    ${filterHtml}
     ${empty || `<div class="archive">${groupsHtml}</div>`}
-  </main>`;
+  </main>${filterAssets}`;
 
   return shellHtml({
     title: config.title,
@@ -208,7 +302,7 @@ function listPageHtml({ config, items }) {
   });
 }
 
-function articlePageHtml({ config, productId, title, date, body, slug }) {
+function articlePageHtml({ config, productId, title, date, body, slug, category }) {
   const articleBody = `
   <main class="container product-page">
     <nav class="crumb">
@@ -219,7 +313,7 @@ function articlePageHtml({ config, productId, title, date, body, slug }) {
       <span class="current">${escapeHtml(date || slug)}</span>
     </nav>
     <article class="article">
-      ${date ? `<div class="post-meta"><span>${escapeHtml(date)}</span><span class="tag-pill">${escapeHtml(config.title)}</span></div>` : ''}
+      ${date ? `<div class="post-meta"><span>${escapeHtml(date)}</span><span class="tag-pill">${escapeHtml(category ? categoryLabel(category) : config.title)}</span></div>` : ''}
       ${body}
     </article>
   </main>`;
@@ -276,7 +370,8 @@ async function renderBlogByDateDir(productId, config) {
       const mdPath = path.join(dayDir, t.name, 'README.md');
       let raw;
       try { raw = await fs.readFile(mdPath, 'utf-8'); } catch { continue; }
-      const { body } = parseFrontmatter(raw);
+      const { fm, body } = parseFrontmatter(raw);
+      const category = normalizeCategory(fm.category);
       const title = extractFirstHeading(body) ?? t.name;
       const desc = extractFirstParagraph(body);
 
@@ -285,11 +380,11 @@ async function renderBlogByDateDir(productId, config) {
       const html = marked.parse(body);
       await fs.writeFile(
         outPath,
-        articlePageHtml({ config, productId, title, date, body: html, slug: t.name }),
+        articlePageHtml({ config, productId, title, date, body: html, slug: t.name, category }),
         'utf-8'
       );
 
-      items.push({ date, title, desc, href: `${productId}/${date}/${t.name}/` });
+      items.push({ date, title, desc, href: `${productId}/${date}/${t.name}/`, category });
     }
   }
   await fs.writeFile(path.join(outDir, 'index.html'), listPageHtml({ config, items }), 'utf-8');
