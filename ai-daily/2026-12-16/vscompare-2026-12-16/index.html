@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VS Code 双模型修 Bug，一个表情难倒谁？ — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-16</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-16</span><span class="tag-pill">AI Daily</span></div>
+      <h1>VS Code 双模型修 Bug，一个表情难倒谁？</h1>
+<p>昵称最多 8 个字。你填了 7 个汉字和一个点赞表情，页面却说超长。把这个小 Bug 交给 VS Code 里的两个 AI 同时修，最有意思的一刻，是你给那只手换了个肤色。</p>
+<h2>要点速览</h2>
+<ul>
+<li>VS Code 的 Agents 窗口能把同一道题同时交给 2 至 10 个模型尝试，结果并排显示。</li>
+<li>同一个模型也能上场两次，前提是它支持选择不同的思考力度。</li>
+<li>只聊方案可以不开文件夹。要改代码，每次尝试都会拿到一份独立的 Git 工作树。</li>
+<li>自动评委能列出推荐理由，合成器还能另写一版。两项都要在开跑前选好。</li>
+</ul>
+<h2>先用两行输入，把问题逼出来</h2>
+<p>打开浏览器开发者工具的控制台，输入 <code>&quot;一二三四五六七👍&quot;.length</code>。你会得到 9。JavaScript 的字符串长度按 UTF-16 代码单元计算，最后那个表情占了两个。</p>
+<p>把表达式换成 <code>Array.from(&quot;一二三四五六七👍&quot;).length</code>，结果变成 8。到这里，很容易以为修完了。再把表情换成 👍🏽，同一段代码又会给出 9。</p>
+<table>
+<thead>
+<tr>
+<th>输入末尾的内容</th>
+<th>连同前面 7 个汉字按码点数</th>
+<th>按字素簇数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一个汉字</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>👍</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>👍🏽</td>
+<td>9</td>
+<td>8</td>
+</tr>
+<tr>
+<td>两个汉字</td>
+<td>9</td>
+<td>9</td>
+</tr>
+</tbody></table>
+<p>肤色修饰符自己占一个码点，却和前面的手势组成一个字素簇。做昵称框时，我们可以把一个字素簇算作一格。这样就有了一个能区分两种实现的例子。</p>
+<h2>打开天平，先派两位选手</h2>
+<p>在 VS Code 里打开 <strong>Agents</strong> 窗口。平时停在编辑器旁边的聊天面板里找不到这个入口。新建会话，打开模型选择器，找到带天平图标的 <strong>Compare Models</strong>。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261216-code-1.jpg" alt="VS Code 模型选择器中的天平入口"></p>
+<p><em>图片来源：VS Code 官方文档 · Compare model results · VS Code 模型选择器中的天平入口（访问），2026-12-16。</em></p>
+<p>如果只想讨论方案，先用支持快速聊天的代理开一场不带文件夹的对话。它不会创建工作树。把上面的四种输入贴进去，要求双方各给一个函数和一段解释。</p>
+<p>想直接改项目，就从 New 选一个 Git 仓库。第一次建议用没有密钥、没有生产连接的练习项目。当前从比较入口启动的仓库任务采用 <strong>Allow all</strong>，工具执行会跳过批准提示。</p>
+<p>工作树能把两份改动分开放，代理仍可能访问机器和网络。先安排好沙箱和权限，只有题目需要的文件才放进去。对运行环境没把握时，留在纯对话模式也能做完这道题。</p>
+<ol>
+<li>从可用列表选两项。想比较模型就固定题目，想摸清思考力度的影响，就选同一模型的两个档位。这里不能选 Auto。</li>
+<li>想让第三个模型点评，提前打开 Configure Judge。还想合成代码，就再选 Configure Synthesis。第一次手动选也完全够用。</li>
+<li>点 Done，输入任务。按钮上的数字代表本轮尝试次数，两项对应 Run 2 Attempts。</li>
+</ol>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261216-code-2.jpg" alt="VS Code 提示输入框与并发运行按钮"></p>
+<p><em>图片来源：VS Code 官方文档 · Compare model results · VS Code 提示输入框与并发运行按钮（访问），2026-12-16。</em></p>
+<h2>把这段话交给两边</h2>
+<p>假设练习项目里已有一个昵称输入框和配套测试。把下面三句一起贴进去，补上组件和测试文件的路径，别提前告诉模型用哪个函数。</p>
+<blockquote>
+<p>只改个人资料页的昵称长度判断和对应测试。昵称最多 8 个用户感知字符，超过时沿用已有的行内报错，保留原输入。</p>
+</blockquote>
+<blockquote>
+<p>7 个汉字加 👍 或 👍🏽 都应该通过，9 个汉字应该报错。计数提示与提交按钮必须使用同一条规则。</p>
+</blockquote>
+<blockquote>
+<p>不增加依赖，不动其他表单。请运行相关测试，说明还有哪些浏览器兼容性问题。</p>
+</blockquote>
+<p>点下运行，窗口会把两路会话平铺开。此时先别催进度。如果一边说找不到昵称组件，先回原目录看看，这个文件是不是刚写完还没提交。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261216-code-3.jpg" alt="VS Code 两路会话并排运行"></p>
+<p><em>图片来源：VS Code 官方文档 · Compare model results · VS Code 两路会话并排运行（访问），2026-12-16。</em></p>
+<p>仓库比较从已经提交的版本起步。原工作区里那几行刚改的代码不会跟过去，被 Git 忽略的依赖也可能缺席。两边都卡在启动阶段时，先补好工作树环境，换模型往往白花力气。</p>
+<h2>谁赢了，加一个重音符就知道</h2>
+<p>这里给一个可以自己跑的参考解法。在支持该接口的 JavaScript 环境里，先创建分段器，再统计它切出的片段数。</p>
+<p><code>const seg = new Intl.Segmenter(&quot;zh&quot;, {granularity: &quot;grapheme&quot;})</code></p>
+<p><code>const count = s =&gt; Array.from(seg.segment(s)).length</code></p>
+<p>再输入 <code>count(&quot;一二三四五六七e\u0301&quot;)</code>。末尾由字母 e 和组合重音符构成，结果应该是 8。这个例子没写进提示词，刚好能区分通用解法和只给表情打补丁的写法。</p>
+<p>如果某个方案计数全对，按提交却仍然被拦住，去找输入框上有没有旧的 maxlength 限制。浏览器原生长度限制也按 UTF-16 代码单元算，可能在自定义逻辑之前就挡住输入。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261216-code-4.jpg" alt="VS Code 评委推荐结果和合成入口"></p>
+<p><em>图片来源：VS Code 官方文档 · Compare model results · VS Code 评委推荐结果和合成入口（访问），2026-12-16。</em></p>
+<h2>选一份继续写，还是再合一版</h2>
+<p>开了评委，评分卡会列出推荐项、耗时、Token 用量和判断依据。用量可能只是下限，也不能直接换算成账单。点 Open Attempt 进入具体会话，顺着改动文件找到测试。</p>
+<p>假设一边把计数器和提交逻辑收进同一个函数，另一边补齐了组合重音的测试。提前配置过评委和合成器，就可以点 Synthesize，指定保留前者的实现和后者的用例。</p>
+<p>合成会新开一份工作树，原来的两份仍在。再跑一次测试，试着在输入框里真正粘贴那串文字。选中结果不会自动合并、推送或创建拉取请求。</p>
+<p>每多一个选手、一次评分或一次合成，都会增加模型用量。对一个八字昵称框来说，两份实现加一个没提前透露的重音符，往往就足够帮你选出值得留下的代码。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://code.visualstudio.com/docs/agents/run/compare-models" target="_blank" rel="noopener">VS Code 官方文档 · Compare model results</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter" target="_blank" rel="noopener">MDN · Intl.Segmenter</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length" target="_blank" rel="noopener">MDN · 字符串长度</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/maxlength" target="_blank" rel="noopener">MDN · maxlength 属性</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
