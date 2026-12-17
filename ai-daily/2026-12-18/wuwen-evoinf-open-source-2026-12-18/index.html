@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>无问芯穹开源 EvoInf，3 套工具让 AI 改推理 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-18</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-18</span><span class="tag-pill">国内 AI</span></div>
+      <h1>无问芯穹开源 EvoInf，3 套工具让 AI 改推理</h1>
+<p>一段程序从 10 毫秒缩到 5 毫秒，用户也能少等一半时间吗？假如整次请求原本要 100 毫秒，其余步骤照旧，用户只省了 5 毫秒。无问芯穹把推理提速的工作分给了三套工具。</p>
+<h2>要点速览</h2>
+<ul>
+<li>12 月 17 日，无问芯穹发起 EvoInf 社区，公开三套推理优化工具，宣布首日适配昇腾、沐曦、海光和摩尔线程。</li>
+<li>据厂商披露，GLM-5.3-Flash 单并发推理端到端加速 2.2 至 4.2 倍，昇腾案例为 4.2 倍。四个平台尚缺逐一复现所需的完整资料。</li>
+<li>另一组端侧实验用的是英伟达 Jetson AGX Orin。按团队自测，Pi0.5 一次动作请求耗时从 333.9 毫秒缩短到 190.3 毫秒。</li>
+</ul>
+<h2>四个平台，三个代码仓库</h2>
+<p>把一个大模型搬到新芯片上，能生成第一行字，工程师就得盯着时间轴找问题。哪一步让计算单元闲了下来？同一份数据，程序来回搬了多少次？</p>
+<p>无问芯穹这次公开的代码，允许智能体接手其中一部分工作。它可以改写执行计算的程序，把候选版本送上真机，再根据计时结果决定下一轮从哪里改起。模型本身的权重可以保持原样。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-evoinf.jpg" alt="EvoInf 三个项目与四个平台发布图"></p>
+<p><em>图片来源：科技日报，2026-12-17。</em></p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>动手改的地方</th>
+<th>结果在哪里体现</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EvoKernel</td>
+<td>一段底层计算程序</td>
+<td>单个算子的表现</td>
+</tr>
+<tr>
+<td>EvoInfer</td>
+<td>模型在服务里的执行过程</td>
+<td>整次推理请求</td>
+</tr>
+<tr>
+<td>EvoEngine</td>
+<td>特定模型和设备的专属引擎</td>
+<td>目标设备上的任务耗时</td>
+</tr>
+</tbody></table>
+<p>四个平台是公司公布的首批适配名单。打开三个仓库，开发者会碰到不同的设备要求，手上有其中一款芯片，也未必能直接运行全部示例。</p>
+<h2>让三个智能体轮流改一段程序</h2>
+<p>先从算子说起。比如把两个大矩阵相乘，数学上答案确定，程序却能有很多种写法。每次从显存里读多大一块数据，读进来之后能重复用几次，都会影响最终耗时。</p>
+<p>EvoKernel 给每次运行分配一个独立的工作区。选用 Flame Chase 模式时，几个智能体轮流接手同一份代码。上一位碰过的壁，下一位有机会从记录里读到。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-evokernel.png" alt="EvoKernel 工作区和 GPU 测试架构"></p>
+<p><em>图片来源：无问芯穹 EvoKernel 仓库 README，2026-12-17。</em></p>
+<p>智能体写完一个版本，就把这次提交交给后台程序。GPU 负责跑测试和采集性能数据。提交者拿到回执后可以接着改，后台仍按提交时的版本打分。</p>
+<p>假如第一版还在排队，第二版已经改了分块大小，等成绩回来，工程师仍然能追到究竟是哪一版跑出了这个数字。</p>
+<p>官方展示的一次接力中，DeepSeek、Kimi 和 GLM 依次上场。单个算子的 SOL 评分从 0.5214 走到 0.9181，曲线上的台阶记录了每次刷新成绩的时刻。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-flame.png" alt="Flame Chase 单次运行评分及 API 成本曲线"></p>
+<p><em>图片来源：无问芯穹 EvoKernel 仓库 README，2026-12-17。</em></p>
+<p>同一张图还画了用时和花费。团队估算，这次运行的 API 成本为 37.98 美元。租用 GPU 的开销还得另计，仅凭这条曲线也推不出聊天窗口出字会快多少。</p>
+<h2>把新算子装回去，原来的慢点可能已经换了</h2>
+<p>回到开头那 100 毫秒。假如改完的算子要先把数据换个排列方式才能接收，额外整理数据又用了 3 毫秒，最终就只剩 2 毫秒收益。单独测算子，很容易漏掉这一步。</p>
+<p>EvoInfer 先让原来的推理服务跑一遍，记下时间花在了哪里，再把当时送进计算模块的负载留住。这样，智能体改代码时能反复碰到拖慢原服务的那组输入。</p>
+<p>团队把改动从模块逐步拼回整层，再接回服务做 A/B 对照。仓库给了 vLLM 和 SGLang 插件示例，用融合算子替换原有的解码步骤，开发者可以保留原引擎的源代码。</p>
+<p>仓库列出的对照实验用英伟达 GPU，在相同硬件和启动选项下，与原版 SGLang 0.5.23 比较。</p>
+<p>《科技日报》刊载的数据来自无问芯穹的发布材料。公司称，四个国产平台运行 GLM-5.3-Flash，单并发下端到端加速为 2.2 至 4.2 倍，其中昇腾对应 4.2 倍。</p>
+<p>单并发时，一次只服务一个请求。线上几十人同时提问，引擎可以把多份请求合成一批，原来各自等待的数据有机会一起处理。单人少等多久，和一小时能多接几单，得分开测。</p>
+<h2>机器人要一个动作，能少等 143.6 毫秒</h2>
+<p>如果设备和模型都已经定下来，工程师还有一个选择，围绕这一种任务写一套专属引擎。EvoEngine 把模型从输入到输出的执行步骤放在一起，让智能体能跨过原来的模块边界改代码。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-evoengine.png" alt="EvoEngine 专属引擎的执行路径"></p>
+<p><em>图片来源：无问芯穹 EvoEngine 官方文档，2026-12-17。</em></p>
+<p>开发者先定好工作负载、正确性要求、提速目标和预算。负责分工的智能体找出耗时最多的部分，其他智能体分头试改。独立的验证程序再跑一遍，检查改动有没有把答案改坏。</p>
+<p>在 Jetson AGX Orin 上，团队用 Pi0.5 测量单次动作请求的延迟，双方都严格采用 BF16 精度。作为对照的 PhyAI 用了 333.9 毫秒，EvoEngine 用了 190.3 毫秒，耗时减少约 43%。</p>
+<p>从机器人收到画面到真正抓起杯子，还有传感器采集、机械臂移动等环节。这 143.6 毫秒只从模型的一次动作请求里省出来，与四款国产芯片的语言模型测试无关。</p>
+<h2>手里有自己的服务，从哪儿开始？</h2>
+<p>用着 SGLang 的团队可以先找与自己模型匹配的插件，保留原服务，拿一段真实流量分别回放。短问答和长文档最好分开，平均数很容易遮住最慢的那批请求。</p>
+<p>如果仓库里没有对应插件，就需要能修改的引擎或适配接口，还得准备目标设备。现有公开材料缺少四个平台逐一对应的完整配置和复现实验，生产环境能省多少费用也还未知。</p>
+<p>对准备移植模型的团队，眼下最值得带走的是那份能反复回放的慢请求，它能告诉工程师，改完一段代码后，用户究竟少等了多久。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://www.stdaily.com/web/gdxw/2026-12/17/content_631880.html" target="_blank" rel="noopener">科技日报 社区发布与昇腾案例</a></li>
+<li><a href="https://www.bjnews.com.cn/detail/1797507071129782.html" target="_blank" rel="noopener">新京报 四平台适配消息</a></li>
+<li><a href="https://github.com/infinigence/EvoInf-EvoKernel/blob/d64e87c98e16748a5dec3201538731f1e9934a4e/README.md" target="_blank" rel="noopener">EvoKernel 架构与单次运行记录</a></li>
+<li><a href="https://github.com/infinigence/EvoInf-EvoInfer/blob/39332d2213b0f1ae54738099d791d3d2ff50dde7/README.md" target="_blank" rel="noopener">EvoInfer 插件及测试环境</a></li>
+<li><a href="https://github.com/infinigence/EvoInf-EvoEngine/blob/38604854b49576316b94a6596599ffa1a84deb15/README.md" target="_blank" rel="noopener">EvoEngine 设备与延迟对照</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
