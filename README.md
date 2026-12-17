@@ -65,6 +65,7 @@ git push
 | AI Daily | Auto-content pipeline | `/ai-daily/` |
 | Daily Report | AI 日报生成系统 | `/daily-report/` |
 | Claude Plugins | Slash 命令 + Skills | `/can-claude-plugins/` |
+| Skills Guide | Matt Pocock + Poteto 99 个 Skills 图鉴 | `/skills-guide/` |
 
 ## License
 

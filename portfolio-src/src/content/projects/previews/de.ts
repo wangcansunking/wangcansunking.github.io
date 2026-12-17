@@ -2,6 +2,7 @@ import thumbnailAgentLearning from "../../../assets/thumbnails/agent-learning.pn
 import thumbnailAiDaily from "../../../assets/thumbnails/ai-daily.png";
 import thumbnailDailyReport from "../../../assets/thumbnails/daily-report.png";
 import thumbnailClaudePlugins from "../../../assets/thumbnails/claude-plugins.png";
+import thumbnailSkillsGuide from "../../../assets/thumbnails/skills-guide.png";
 
 import type { ProjectPreview } from "../../types";
 
@@ -29,5 +30,11 @@ export default [
     slug: "claude-plugins",
     thumbnail: thumbnailClaudePlugins,
     description: "Claude Code 工具包",
+  },
+  {
+    title: "Skills Guide",
+    slug: "skills-guide",
+    thumbnail: thumbnailSkillsGuide,
+    description: "99 个 Agent Skills 完整图鉴",
   },
 ] as const satisfies ProjectPreview[];

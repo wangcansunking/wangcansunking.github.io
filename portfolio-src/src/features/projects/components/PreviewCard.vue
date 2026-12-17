@@ -28,6 +28,7 @@ const SLUG_TO_LIVE: Record<string, string> = {
   "ai-daily": "/ai-daily/",
   "daily-report": "/daily-report/",
   "claude-plugins": "/can-claude-plugins/",
+  "skills-guide": "/skills-guide/",
 };
 const liveHref = computed(() =>
   props.preview ? SLUG_TO_LIVE[props.preview.slug] : undefined
