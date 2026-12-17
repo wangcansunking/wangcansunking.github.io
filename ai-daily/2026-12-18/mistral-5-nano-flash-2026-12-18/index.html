@@ -36,12 +36,13 @@
     <article class="article">
       <div class="post-meta"><span>2026-12-18</span><span class="tag-pill">大厂与大模型</span></div>
       <h1>Mistral 5 Nano 单卡装下 950 亿参数？</h1>
-<p>把 950 亿参数塞进一张显卡，Mistral 给出的答案是能。翻到模型卡，硬件要求那一栏写着 H100 或 H200。至于一张卡能同时招呼多少用户，得从另一组数字算起。</p>
+<p>Mistral 称 Nano 可在单张 Hopper GPU 运行。模型卡列出单张 H100 或 H200（硬件栏标注 FP8），权重精度栏为 MXFP4。本文未做单卡实测。</p>
 <h2>要点速览</h2>
 <ul>
-<li>12 月 17 日，Mistral 5 Nano 和 Flash 开放预览权重。厂商称 Nano 可在单张英伟达 Hopper GPU 上运行，本文未做单卡实测。</li>
+<li>12 月 17 日，Mistral 5 Nano 和 Flash 开放预览权重。厂商称 Nano 可在单张英伟达 Hopper GPU 上运行，本文未做单卡实测。47.6 GB 不是部署所需显存。</li>
 <li>Mistral 从自家代码库挑出 200 个任务，Flash 首次尝试通过率为 77.2%，Nano 为 68.3%。换到内部电子表格测试，两者只差 1 个百分点。</li>
-<li>预览期内，Flash 的输入和输出单价都是 Nano 的两倍。下载权重自建服务，另有商业许可条件。</li>
+<li>预览期内，Flash 的输入和输出单价都是 Nano 的两倍。</li>
+<li>两款是预览版，按带商业条件的定制开放权重许可发布；自建前先看 MaaS 与收入门槛及其例外。</li>
 </ul>
 <h2>70 亿参数在忙，另外 880 亿放在哪儿？</h2>
 <p>Mistral 把新模型起名叫 Nano，很容易让人想起三年前的 Mistral 7B。两个模型都和“70 亿”沾边，可要把它们装进显卡，差别就大了。</p>
@@ -66,10 +67,10 @@
 <td>240 亿</td>
 </tr>
 </tbody></table>
-<p>拿 Nano 做个粗算。假设每个参数都用 16 位保存，952 亿个参数光权重就要 190.4 GB。换成每个参数 4 位，裸数据就缩到 47.6 GB。这里按十进制计算。</p>
-<p>模型卡的精度栏写的是 MXFP4。上面的除法省去了量化所需的缩放信息，也没算运行时的临时空间。拿 47.6 GB 去挑一张 48 GB 显卡，余量显然很紧。</p>
+<p>按十进制计算，Nano 的 952 亿个参数若每个用 16 位保存，光权重就要 190.4 GB。</p>
+<p>47.6 GB 是把全部 952 亿参数按 4 位等宽存储的理想裸权重估算，不含量化元数据、KV 缓存和运行时开销，不能据此判断 48 GB 卡可部署。</p>
 <h2>百万上下文和单卡，能一起用吗？</h2>
-<p>官方推荐用 Mistral 维护的 vLLM 分支。它带有配套的量化和稀疏注意力算子，加载时自动识别权重格式。启动示例把最大序列长度设为 1,048,576。</p>
+<p>官方推荐用 Mistral 维护的 vLLM 分支。它带有配套的量化和稀疏注意力算子，启动示例显式指定加载格式，并把最大序列长度设为 1,048,576。这个设置不能证明所有配置都能在该长度下稳定运行或维持并发。</p>
 <p>这个上限给读长文档的人留了空间。把一套代码库交给助手查错，前面读过的文件会影响后面的回答。为避免每次都从头计算，推理引擎会把一部分中间结果留在显存里。</p>
 <p>再来一位用户，读的是另一套代码，服务就要为第二段对话留空间。同一张卡处理十个短问题和十份长卷宗，能同时接下的请求数可能差很多。</p>
 <p>对代码助手来说，等待还有两种。打开仓库、读完文件，用户等的是第一个字。开始出补丁后，用户在等整段代码写完。单报一个每秒生成多少 token，很难讲清前一段等了多久。</p>
@@ -91,15 +92,16 @@
 <p>按每百万 token 计，Nano 预览期普通输入 0.105 美元，输出 0.30 美元。Flash 分别收 0.21 和 0.60 美元。两者命中缓存的输入另有低价。</p>
 <p>假设每次读入 1 万个 token，输出 2000 个，全部按普通输入算。一万次就是 1 亿个输入、2000 万个输出。Nano 的费用为 10.5 加 6，合计 16.5 美元，Flash 为 33 美元。</p>
 <p>这笔差价只在用量相同的前提下成立。代码助手如果第一次改错了文件，第二轮还要读测试日志、再生成补丁。对团队来说，把重试用量也摊到最终合并的改动上，才知道哪款划算。</p>
-<p>自建还有一道分界线。按权重许可，经营条款所定义的模型即服务业务，或企业与关联方任意连续 12 个月合计收入超过 10 亿美元，原则上要另签商业许可。</p>
-<p>条款把仅在特定功能内嵌入模型的终端产品排除在上述服务定义之外。只供内部临时测试、评估且不向第三方开放，也有例外。收入条件仍需单独判断。</p>
+<p>若被许可方或任一关联方经营条款定义的 MaaS，或被许可方与关联方在任意连续 12 个月内合计收入超过 10 亿美元，除第 3 条所列例外，须在使用模型或衍生物前另签商业许可。</p>
+<p>仅把模型嵌入终端产品特定功能、或仅转发请求给别人托管的模型，不属于这里的 MaaS，但收入门槛仍适用；仅供内部临时测试、评估或跑分且不向第三方开放，以及通过 Mistral 官方产品访问的使用，则不受第 2 条要求限制。</p>
 <p>对已经有一张空闲 Hopper 的团队，最值得先跑的是上周那批没能一次合并的补丁，看看 Nano 能替同事省下多少轮返工。</p>
 <h2>来源</h2>
 <ul>
 <li><a href="https://mistral.ai/news/mistral-5/" target="_blank" rel="noopener">Mistral 发布公告、评测与预览价</a></li>
 <li><a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview" target="_blank" rel="noopener">Hugging Face 官方模型卡与运行示例</a></li>
 <li><a href="https://docs.mistral.ai/models/mistral-5-nano" target="_blank" rel="noopener">Mistral 5 Nano 技术规格</a></li>
-<li><a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/main/LICENSE.md" target="_blank" rel="noopener">Mistral 5 权重许可原文</a></li>
+<li><a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/main/LICENSE.md" target="_blank" rel="noopener">Nano 许可第 2–3 条</a></li>
+<li><a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/blob/main/LICENSE.md" target="_blank" rel="noopener">Flash 许可第 2–3 条</a></li>
 <li><a href="https://techcrunch.com/2026/12/17/mistral-takes-aim-at-chinas-open-ai-dominance-with-two-new-models/" target="_blank" rel="noopener">TechCrunch 发布报道</a></li>
 <li><a href="https://www.wired.com/story/mistral-nano-flash-5-ai-models-china/" target="_blank" rel="noopener">WIRED 报道</a></li>
 <li><a href="https://news.ycombinator.com/item?id=50940325" target="_blank" rel="noopener">Hacker News 部署讨论</a></li>
