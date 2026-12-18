@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passenger 登顶 C# 日榜，AI 直接打断点 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-18</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-18</span><span class="tag-pill">GitHub Trending</span></div>
+      <h1>Passenger 登顶 C# 日榜，AI 直接打断点</h1>
+<p>同一个函数跑了三次，第三次才抛异常。把报错贴给 Claude Code 之前，你还记得前两次传了什么吗？</p>
+<h2>要点速览</h2>
+<ul>
+<li>Passenger 拿下 GitHub Trending 的 C# 日榜和周榜第一，日榜显示新增 388 星。</li>
+<li>Claude Code、Codex 能通过 MCP 让调试器设断点、读变量，还能调用性能分析工具。</li>
+<li>Step Back 能回看已记录的调用，撤不回已经发出的请求。下文依据项目文档和官方演示，未经本机实测。</li>
+</ul>
+<h2>把报错往前翻两次</h2>
+<p>假设你在写一个折扣计算器。购物车里有三件商品，前两件顺利算出了折后价，到了第三件，程序停在一行读取会员折扣的代码上。</p>
+<p>光看这一行，给空值补个默认折扣似乎就能解决问题。可要是第三件商品压根不能打折，默认值填得越顺手，结账时越容易多收或少收钱。</p>
+<p>Passenger 给了你另一种查法。程序停下来以后，在调试窗口打开 Timeline，找到折扣函数的几次调用。先对比传入的商品和会员信息，再找出哪一次没有正常返回。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-passenger-step.webp" alt="Passenger 异常卡片和三次调用的时间线"></p>
+<p><em>图片来源：Passenger 仓库 README，2026-12-06。</em></p>
+<p>项目方的示例里，异常卡片就在出错的那行代码下面，旁边列出调用栈。下方的时间线把同一方法的三次调用排在一起，点回去就能翻到当时的参数和结果。</p>
+<p>调用栈能告诉你，程序停下来的这一刻，谁调用了谁。已经正常返回的前两次计算，通常早就离开了当前调用栈。要找它们之间的差别，时间线更管用。</p>
+<p>按 Step Back 往前翻，按 Step Forward 再往后走。Passenger 在程序运行时记录参数、返回值和异常，遇到异步方法，还能沿着跨线程的调用继续追。</p>
+<p>这份记录有成本。录制器跟着被调试的程序一起跑，默认开启，可以在设置里关掉。关掉以后才遇到的故障，别指望它事后把缺失的过程补回来。</p>
+<p>回看时也得留意程序已经做了什么。假如前两次调用各写了一笔订单，退回第一笔记录，数据库里仍有两笔。接下来要重新跑，先换成测试库，把支付请求接到模拟服务。</p>
+<h2>让 Codex 自己去断点旁边等</h2>
+<p>Passenger 是一款开源的 C# 和 .NET 集成开发环境。它通过 MCP 把调试器等工具交给你常用的编程助手，支持 Claude Code、Codex、GitHub Copilot 和 Antigravity。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-passenger-agent.webp" alt="Passenger 终端助手通过 MCP 操作 Avalonia 应用"></p>
+<p><em>图片来源：Passenger 仓库 README，2026-12-08。</em></p>
+<p>图中是项目方用终端助手操作 Avalonia 示例应用的画面。按仓库说明，助手能构建项目、跑测试，在断点停下后读取变量。上面的购物车是用来解释操作的假设案例。</p>
+<p>第一次接入，可以从一个只用假数据、能稳定复现问题的小项目开始。</p>
+<ol>
+<li>打开项目，进 Settings → Agents，选中已安装的助手。先展开配置变更，连接范围选当前项目。</li>
+<li>想在编辑器里跟着调试，选用带有 <code>--mcp-attach</code> 的配置。让助手打开同一个目录，在折扣计算入口设断点。</li>
+<li>让它只跑失败的测试，记下每次停住时的商品类型、折扣对象和返回路径，先别改文件。</li>
+</ol>
+<p>给助手的第一条指令可以写得很窄。</p>
+<blockquote>
+<p>复现购物车里第三件商品触发的异常。把三次调用中第一个不同的字段列出来，说明你在哪一行读到了它。暂时不要修改计算逻辑。</p>
+</blockquote>
+<p>如果它只交回来一句“折扣为空”，追问这个值从哪里来。第三件商品进函数之前就缺折扣，和查询折扣表之后才拿到空值，下一步要查的代码相差很远。</p>
+<h2>两个启动参数，差了一道确认</h2>
+<p>附着到窗口时，Passenger 默认会问你是否允许助手接入。涉及更改的工具还有单独的审批，可以只放行一次，也能让同一个工具在本次连接期间继续用。</p>
+<p>如果你已允许这个目录始终接入，或者主动启用了 MCP 服务，接入提示行为会有变化。把配置复制给同事之前，最好把这项设置也说清楚。</p>
+<p>另一种写法 <code>--mcp FOLDER</code> 会为助手单独启动无窗口实例，直接在指定目录工作，全程不弹确认。把它指向能连正式数据库的工程，助手也可能用到工程里保存的连接信息。</p>
+<h2>算对了，还得找出慢在哪</h2>
+<p>假设订单能结了，可一口气导入几百件商品，窗口就开始卡。此时反复停在断点上，反倒打乱了你想观察的那段运行过程。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-passenger-profile.webp" alt="Passenger 性能采样时间线和调用树"></p>
+<p><em>图片来源：Passenger 仓库 README，2026-12-06。</em></p>
+<p>Passenger 用 .NET 的 EventPipe 做采样，可以从启动时开始，也能接入已经运行的程序。框选导入商品的那段时间，调用树和火焰图就能帮你缩小范围。</p>
+<p>假如某个转换函数在调用树里占了大头，展开它的下层调用再决定改哪儿。如果卡顿时内存分配也突然增多，就把分配记录和垃圾回收放在同一段时间里对照。</p>
+<p>改完能热重载的代码，用 Hot Reload 把变更送进运行中的程序。重新导入同一批商品，保持录制设置一致，再比较两段采样。文中三张功能图均来自项目方，未做独立跑分。</p>
+<h2>装之前先翻一下项目文件</h2>
+<table>
+<thead>
+<tr>
+<th>系统</th>
+<th>安装方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>macOS</td>
+<td>下载 DMG 或用 <code>brew install passenger-ide</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>安装包或 <code>winget install PassengerIDE.Passenger</code></td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>解压后运行 <code>install.sh</code></td>
+</tr>
+</tbody></table>
+<p>Passenger 基于 .NET 11，能读 C# 15。打开项目仍要准备匹配的 SDK，支持范围从 .NET 8 起，老项目用的 .NET Framework 和 Mono 不在其中。</p>
+<p>数据断点目前限 Windows x64。调试 Blazor WebAssembly 需要 Chromium 系浏览器，调试容器要有能运行 Linux 容器的引擎。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261218-passenger-repo.png" alt="Passenger Passenger 仓库首页"></p>
+<p><em>图片来源：GitHub Zaneris/passenger。</em></p>
+<p>截至北京时间 2026-12-18 06:58–06:59，Passenger 有 2,148 星、151 次 fork，全站日榜第 9，C# 日榜和周榜均排第一，周榜显示新增 784 星。</p>
+<p>12 月 16 日发布的 v0.5.7 可从仓库下载。IDE 本体采用 MIT 许可，第三方代码和资产各有许可。</p>
+<p>初次上手，可以挑一个偶尔才报错的测试，让助手把失败前那几次成功调用也讲清楚。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/Zaneris/passenger" target="_blank" rel="noopener">Passenger 仓库与使用说明</a></li>
+<li><a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.7" target="_blank" rel="noopener">Passenger v0.5.7</a></li>
+<li><a href="https://api.github.com/repos/Zaneris/passenger" target="_blank" rel="noopener">仓库统计</a></li>
+<li><a href="https://github.com/trending?since=daily" target="_blank" rel="noopener">GitHub 全站日榜</a></li>
+<li><a href="https://github.com/trending/c%23" target="_blank" rel="noopener">C# 日榜</a></li>
+<li><a href="https://github.com/trending/c%23?since=weekly" target="_blank" rel="noopener">C# 周榜</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
