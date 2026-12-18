@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>两人抢话 0.33 秒，小红书的 AI 怎么记？ — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-19</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-19</span><span class="tag-pill">国内 AI</span></div>
+      <h1>两人抢话 0.33 秒，小红书的 AI 怎么记？</h1>
+<p>假设开会时，有人说“周五就能上线”，话音未落，旁边补了一句“只开内测”。假如转写稿只留下前半句，拿它写通知的人可能就把一次内测写成了正式发布。这是为说明插话影响而设想的场景。</p>
+<h2>要点速览</h2>
+<ul>
+<li>12 月 18 日，小红书 Dots Studio 的 dots.scribe 上线魔搭。代码和权重在前一晚已有提交记录。</li>
+<li>一次推理给出每段话的说话人、起止时间和文字，两个人的时间可以重叠。</li>
+<li>在 CHiME-8 NOTSOFAR-1 单通道盲测集上，团队按自定指标测出 91.90% 的持续重叠召回率，未经独立复测。</li>
+<li>两种精度的权重包分别约 63.5 GB 和 34.5 GB，较小的一版对硬件有额外要求。</li>
+</ul>
+<h2>1. 两个人同时开口，字幕该先打哪一句？</h2>
+<p>在 Dots Studio 的中文说明里，有一段很普通的早会对话。第一个人招呼大家过一遍发布检查项，第二个人接话说，单元测试已经全部通过了。</p>
+<p>把两句话按顺序抄下来，读起来很自然。再看原始时间，第一句到第 3.18 秒才结束，第二句在第 2.85 秒就开始了。两个人有 0.33 秒在一起说话。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261219-scribe-wave.png" alt="dots.scribe 重叠语音波形与对应的两条转写记录"></p>
+<p><em>图片来源：Dots Studio 官方仓库，2026-12-17。</em></p>
+<p>如果字幕编辑器坚持上一句退场，下一句才能出现，就得把第一句剪短，或把第二句往后挪。读者或许察觉不到，剪辑师按这个时间点切音频，却可能把另一个人的开头也切进去。</p>
+<p>一支麦克风把两路声音收进同一条录音。识别出两句话只是第一步，转写系统还要允许第二个人在第一个人说完前开口。否则，即使每个字都写对了，稿子也改变了对话的节奏。</p>
+<p>12 月 18 日，魔搭公开介绍了专门处理这类多人录音的 dots.scribe。Hugging Face 上的权重和 GitHub 上的推理代码，最早的提交记录分别在北京时间 12 月 17 日 23 时 01 分和 23 时 23 分。</p>
+<p>据团队介绍，模型可以处理普通话、英语、粤语，以及说话中途切换语言的情况。公开演示选用的是预先挑好的片段，我们没有逐个语种实测。</p>
+<h2>2. 每隔 2 秒，给录音加一个参照点</h2>
+<p>dots.scribe 由 Qwen3-Omni-30B-A3B-Instruct 微调而来。为了定位每句话，团队在录音里加了时间刻度。</p>
+<p>这套叫 TM2S 的做法，会在音频 token 序列里每隔 2 秒插入一个用文字表示的时间锚点。模型生成起止时间时，附近就有可用的参照。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261219-tm2s.png" alt="TM2S 在音频序列中插入时间参照"></p>
+<p><em>图片来源：Dots Studio 官方仓库，2026-12-17。</em></p>
+<p>尺子上的大刻度隔两秒，读数仍可落在两道刻度之间。早会例子里的 2.85 秒就在其中。输出能写到小数点后两位，也不能据此推断实际误差只有百分之一秒。</p>
+<p>一次推理结束，程序拿到一份 JSON。里面有说话人数，每段各有一条记录，写着标签、开始时间、结束时间和文字。两条记录的时间相交，程序就有机会把它们并排画在时间线上。</p>
+<p>这里的 speaker_0 和 speaker_1 只用来区分这段录音里的发言者。模型没有凭声纹认出谁是项目经理，也没把两个人的声音拆成两条可以单独静音的音轨。</p>
+<p>给视频配字幕可以导出 SRT 或 VTT。要把谁在哪段时间说过话交给另一套语音工具处理，可以导出 RTTM。若后面还要做剪辑，最好留一份原始 JSON，免得排字幕时改过的时间覆盖原记录。</p>
+<h2>3. 那 0.33 秒，恰好不在 91.90% 里</h2>
+<p>团队给持续重叠召回率起了个简称 SOR，设了两个条件。先从人工标注里挑出至少持续 0.6 秒的重叠区间，再逐段计算，模型标出的重叠有没有覆盖这段时间的一半。</p>
+<p>比如两个人一起说了 1 秒，模型找出其中 0.5 秒，就算找到了这一段。早会示例里的 0.33 秒即使完整保留下来，也进不了这个指标的分母。</p>
+<p>会议中很短的一声“不”，可能足以推翻前面的判断。要知道模型漏没漏掉这种否定，还得回听原声。</p>
+<table>
+<thead>
+<tr>
+<th>团队自测指标</th>
+<th>单通道盲测集</th>
+<th>双语会议集</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>持续重叠召回 SOR</td>
+<td>91.90%</td>
+<td>84.57%</td>
+</tr>
+<tr>
+<td>说话人日志错误率 <a href="mailto:DER@0.25s">DER@0.25s</a></td>
+<td>5.43%</td>
+<td>6.28%</td>
+</tr>
+<tr>
+<td>限时排列词错指标 tcp@5s</td>
+<td>23.25%</td>
+<td>14.62%</td>
+</tr>
+</tbody></table>
+<p>表中第一组成绩来自 CHiME-8 NOTSOFAR-1 的 160 场单通道会议。91.90% 是团队按上述自定规则测出的重叠召回率，未经独立复测，不能当成通用转写准确率。</p>
+<p>另一组有 2,359 条录音，来自 AMI、AliMeeting 和 AISHELL-4 的六个切分。换到这组录音，重叠召回率下降了，词错指标反而改善了。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/inline/20261219-scribe-result.png" alt="dots.scribe 团队自测的两组会议结果与指标脚注"></p>
+<p><em>图片来源：Dots Studio 官方仓库，2026-12-17。</em></p>
+<p>第二个人的声音确实出现了，模型也标对了时间，却可能把“内测”听成别的词。至于发言时段归错了人，则会影响说话人日志错误率。</p>
+<p>原图脚注还标出了部分对照结果所用的词错指标没有时间戳约束，另有接口限制音频长度，跨模型比较要留意这些差别。</p>
+<h2>4. 想拿自己的录音试，先留住原声</h2>
+<p>官方交互演示可以直接听样本，跟着时间线看两个说话人的句子在哪里交叠。换成自家会议室，一支离人很远的麦克风、空调声和几个人的音量差，都可能改变结果。</p>
+<p>开发者可以用团队提供的 vLLM 0.32.0 部署方案。BF16 权重包约 63.5 GB，FP8 约 34.5 GB，后者需要硬件支持分块 FP8。下载包的体积不能直接当作运行所需的最低显存。</p>
+<p>推理代码和两档权重均标注 Apache 2.0 许可。项目仍把独立技术报告列为待发布，训练数据的开放情况也不能从代码许可推断。</p>
+<p>拿到录音授权后，剪辑师可以把有交集的两条记录送进同一个回听窗口，播放时往前多留一秒。这样能听清第二个人是在附和、补条件，还是直接否定前一句。</p>
+<p>一份能用的会议稿，得把那声“只开内测”留给读者，也得让读者找得到是谁在什么时候说的。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://modelscope.cn/models/dots-studio/dots.scribe" target="_blank" rel="noopener">魔搭模型页</a></li>
+<li><a href="https://x.com/ModelScope2022/status/2133834669552443696" target="_blank" rel="noopener">ModelScope 官方介绍</a></li>
+<li><a href="https://github.com/studio-dots-ai/dots.scribe" target="_blank" rel="noopener">Dots Studio 代码仓库</a></li>
+<li><a href="https://raw.githubusercontent.com/studio-dots-ai/dots.scribe/main/README_zh.md" target="_blank" rel="noopener">中文说明与早会样例</a></li>
+<li><a href="https://github.com/studio-dots-ai/dots.scribe/commit/8a571d3e26bf988818663e6af9ea22112e3e8e00" target="_blank" rel="noopener">初始提交和技术图</a></li>
+<li><a href="https://huggingface.co/dots-studio/dots.scribe" target="_blank" rel="noopener">BF16 权重</a></li>
+<li><a href="https://huggingface.co/dots-studio/dots.scribe-fp8" target="_blank" rel="noopener">FP8 权重</a></li>
+<li><a href="https://studio-dots-ai.github.io/dots.scribe/" target="_blank" rel="noopener">官方交互演示</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
