@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Copilot CLI：仓库外目录，授权记一次 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-20</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-20</span><span class="tag-pill">AI 工具实践</span></div>
+      <h1>Copilot CLI：仓库外目录，授权记一次</h1>
+<p>代码在 Git 仓库，发版清单却在隔壁的 <code>shared-notes</code>。以前每次重开 Copilot CLI，都得告诉它去哪里找；现在用 <code>/add-dir</code> 加上 <code>--save</code>，下次在这个仓库开工，文件访问就还在。资料不用搬，另一个仓库也不会继承这条授权。</p>
+<h2>要点速览</h2>
+<ul>
+<li>GitHub Copilot CLI 1.0.129 于北京时间 12 月 19 日 00:21 发布，新增按仓库保存外部目录的文件访问。</li>
+<li><code>/add-dir</code> 默认只对当前会话生效；加 <code>--save</code> 才会留到后续会话。用 <code>/list-dirs</code> 查看、用 <code>/remove-dir</code> 撤销。</li>
+<li>Linux 未登录实测覆盖了同仓库重开、换仓库和撤销后的授权清单，未让模型读取文件。</li>
+<li>保存目录不是赋予只读访问，也不替你批准工具执行、改变系统沙箱或持续加载目录中的 Skills。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/20/20261220-copilot-video.png" alt="Copilot CLI 官方入门视频的历史封面"></p>
+<p><em>图片来源：GitHub Blog，2026-04-11。</em></p>
+<h2>先把目录选小一点</h2>
+<p>假设你每周五都要用 <code>release-checklist.md</code> 汇总发版遗留项。清单不适合放进代码仓库，但每次开终端又要临时加目录。这个场景值得保存：任务会反复做，所需资料也能单独放进一个小目录。</p>
+<p>最好划一个只放本次工作资料的目录。可以保留发布清单和不含敏感信息的模板，把凭据、客户资料和其他项目笔记留在别处。如果你只是临时看一眼旧文，省掉 <code>--save</code> 就行。</p>
+<p>先在 shell 里运行 <code>copilot --version</code>。版本低于 1.0.129，可按官方文档运行 <code>copilot update</code> 再查看版本；本次并未实测更新器。切进要使用清单的 Git 仓库，再运行 <code>copilot</code>，有信任提示时只确认自己认识的仓库。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/20/20261220-copilot-terminal.png" alt="Copilot CLI 历史终端界面的 Issues 标签页"></p>
+<p><em>图片来源：GitHub Changelog，2026-06-24。</em></p>
+<p>这是 GitHub 先前公布的终端界面，画面显示的是 Issues，并非 1.0.129 的授权清单。接下来的斜杠命令都要敲在 Copilot 的交互输入框里，不是在 shell 里当命令跑。</p>
+<h2>保存后，关掉终端也不用重加</h2>
+<p>把例子中的路径换成你自己的目录绝对路径。不要直接套用用户名，也别从两层目录里挑一个更省事但更宽的父目录。</p>
+<pre><code class="language-text">/add-dir /home/alex/work/shared-notes --save
+/list-dirs
+</code></pre>
+<p>路径出现在 <code>Saved for this repository</code> 下，才是本仓库的保存项。出现在 <code>Added this session</code> 下，只说明它属于这一轮。默认保存文件是 <code>~/.copilot/permissions-config.json</code>，没必要手改。</p>
+<table>
+<thead>
+<tr>
+<th>你要做的事</th>
+<th>在 Copilot 里输入</th>
+<th>结束会话后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>临时读同一批参考资料</td>
+<td><code>/add-dir &lt;目录&gt;</code></td>
+<td>不保留这条授权</td>
+</tr>
+<tr>
+<td>让这个仓库下次仍能用</td>
+<td><code>/add-dir &lt;目录&gt; --save</code></td>
+<td>同仓库重开可见</td>
+</tr>
+<tr>
+<td>不再为该仓库保留目录</td>
+<td><code>/remove-dir &lt;目录&gt;</code></td>
+<td>本条保存不再生效</td>
+</tr>
+</tbody></table>
+<p>用 <code>/exit</code> 退出当前会话。关掉最后一个会话时 CLI 进程才会退出；确认已退出，再回原仓库运行 <code>copilot</code>，然后输入 <code>/list-dirs</code>。另开一个无关仓库对照，那里不会继承这条保存项。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/content/2026/12/20/20261220-copilot-splash.png" alt="Copilot CLI 历史启动画面"></p>
+<p><em>图片来源：Copilot CLI 仓库 README，2026-01-22。</em></p>
+<p>本次采编用 Linux、1.0.129 和两个独立的临时 Git 仓库核对了这点，同一套隔离配置下，原仓库重开保留授权，另一个不继承。测试加了 <code>--disallow-temp-dir</code>，避免默认临时目录就可访问而混淆结果；普通非临时资料目录无需照抄该参数。</p>
+<p>这轮没登录，也没调用模型。已登录的读者可以指定完整文件名：「请读取 <code>/home/alex/work/shared-notes/release-checklist.md</code>，只列尚未勾选的条目，不修改文件。」提示词里的「不修改」不能当只读权限开关。</p>
+<h2>用完撤销，不必翻配置文件</h2>
+<p>比如版本发完，清单挪走了，或不再希望这个仓库接触外部资料。回到原仓库的会话，输入：</p>
+<pre><code class="language-text">/remove-dir /home/alex/work/shared-notes
+/list-dirs
+</code></pre>
+<p><code>/remove-dir</code> 移除这条保存记录，也撤销对应的当前会话授权。采编环境里，目录从保存清单消失，退出后再开原仓库也不再出现。没有做 Windows、macOS 或登录后的读写测试，结论到这里为止。</p>
+<p>如果你还有另一个更宽的授权，例如同一目录已经包含在工作区或另一个获准的父目录里，刚才删掉的只是这条记录。不要把「列表里的保存项没了」理解成「任何路径都不可能再访问到这些文件」。</p>
+<h2>少点一次授权，别顺手开大门</h2>
+<p>这里记住的是对资料路径的文件访问。比如下一次会话可以继承对清单目录的访问，但不会因为这一项保存记录就自动加载外部目录里的 <code>.github</code> Skills 或 Agents。它不配 MCP，也不改操作系统的沙箱设置。</p>
+<p>启动时是否信任仓库、能不能从工作区访问某个路径、可不可以执行某个工具，是不同的决定。如果下一步命令要写文件或者运行别的工具，仍按相关规则处理；不要把本次更新理解为以后再也不会弹出任何许可提示。</p>
+<p>这个功能也不是团队共享配置。你保存的是自己本机安装里的仓库访问记录，不能指望同事拉取分支后得到同一条权限。团队可以共享清单的存放约定，让每个人按自己的路径决定是否保存；也别为了少输一次命令放开所有目录。</p>
+<p>一个实用的分法是：重复使用的发布资料放进一个小目录并保存访问，临时参考仍只开一轮，结束合作或迁移资料时撤掉原来的路径。这样以后在 <code>/list-dirs</code> 里看到一个名字，也能回想起它为什么在那里。</p>
+<p>Copilot CLI 这次省掉的是重复加路径的步骤；让它记住哪一小块资料，依然由你决定。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/github/copilot-cli/releases/tag/v1.0.129" target="_blank" rel="noopener">GitHub Copilot CLI 1.0.129 发布说明</a> · <a href="https://api.github.com/repos/github/copilot-cli/releases/tags/v1.0.129" target="_blank" rel="noopener">官方发布 API</a></li>
+<li><a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference" target="_blank" rel="noopener">CLI 命令参考</a> · <a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/configure-copilot-cli#setting-path-permissions" target="_blank" rel="noopener">CLI 路径权限说明</a> · 安装版 <code>copilot help permissions</code></li>
+<li><a href="https://blog.github.com/ai-and-ml/github-copilot/github-copilot-cli-for-beginners-getting-started-with-github-copilot-cli/" target="_blank" rel="noopener">GitHub Blog 入门视频</a> · <a href="https://github.blog/changelog/2026-06-23-copilot-cli-new-terminal-interface-is-generally-available/" target="_blank" rel="noopener">GitHub Changelog 终端界面</a> · <a href="https://github.com/github/copilot-cli/blob/v1.0.129/README.md" target="_blank" rel="noopener">官方 README</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
