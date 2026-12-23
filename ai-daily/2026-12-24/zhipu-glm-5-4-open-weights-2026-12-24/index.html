@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智谱开放 GLM-5.4 权重，28 层跑两遍 — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-24</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-24</span><span class="tag-pill">国内 AI</span></div>
+      <h1>智谱开放 GLM-5.4 权重，28 层跑两遍</h1>
+<p>12 月 23 日晚，智谱把 GLM-5.4 的两套权重放上了 Hugging Face。选文件较小的 MXFP8 版，光是把权重下载到硬盘，就得留出约 780 GB 空间。</p>
+<p>这款旗舰模型已经发布整整一个月。过去通过 API 发请求的开发者，现在可以把模型搬进自己的机房，连同决定它怎样运转的配置文件一起带走。</p>
+<h2>要点速览</h2>
+<ul>
+<li>此次开放的是 754B 旗舰的 MXFP8 和 BF16 权重。模型 11 月 23 日发布，API 在 12 月 2 日上线。</li>
+<li>中间 28 层共用一套权重，连续算两遍。30B 消融和旗舰胜率图均来自厂商，前者只测小模型，本文未做本地跑分或独立同条件横评。</li>
+<li>约 780 GB 和 1.51 TB 都是权重分片体积。vLLM 默认示例用 4 张 GB300，不能据此认定最低配置或实际显存需求。</li>
+<li>自定义许可当晚把门槛从 100 亿美元降到 10 亿美元。若被许可方或关联方运营「模型即服务」业务，且双方合计总收入在任意连续 12 个月超过 10 亿美元，商用前须通过 Z.AI 安全审查。</li>
+</ul>
+<h2>两个仓库，相隔 3 秒的首次提交</h2>
+<p>北京时间 19 时 21 分 19 秒，GLM-5.4-BF16 仓库留下第一条可见提交。3 秒后，主仓 GLM-5.4 也有了记录。到 22 时 53 分，IT 之家发出权重已开放的报道。</p>
+<p>提交时间未必就是开放下载的时刻。从模型亮相到能自己部署，开发者等了一个月。</p>
+<table>
+<thead>
+<tr>
+<th>日期</th>
+<th>可以怎样使用 GLM-5.4</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11 月 23 日</td>
+<td>模型发布，进入 Coding Plan</td>
+</tr>
+<tr>
+<td>12 月 2 日</td>
+<td>应用可调用托管 API</td>
+</tr>
+<tr>
+<td>12 月 23 日</td>
+<td>下载两种精度的权重，自行部署</td>
+</tr>
+</tbody></table>
+<p>以辅助工程师读图的应用为例，过去开发团队可以把图片和问题发给接口，拿回回答。现在它还能指定模型文件的版本，自己选推理引擎，决定请求排在哪些机器上。</p>
+<p>接过来的活也多了。比如白天几十个人同时上传图纸，晚上只跑一批长文档，两种负载对服务器的要求就不一样。托管服务原本替用户做的调度，现在得由团队接手。</p>
+<p>两仓公布的权重、配置和模型说明，让外界能对照推理代码研究模型的运行方式。仅凭这些文件，还无法从头重现整套训练过程。</p>
+<h2>中间 28 层，为什么要走两遍</h2>
+<p>看智谱公布的架构图，从底部输入开始数，前面有 26 层，中间有 28 层，末尾还有 24 层。沿着图里的回路多走一次，模型实际经过的层数就从 78 增加到 106。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261224-glm54-loop.png" alt="Loop Transformer 共享层与两遍注意力缓存架构"></p>
+<p><em>图片来源：智谱 GLM-5 仓库，2026-12-22。</em></p>
+<p>多出来的 28 层计算用的还是那组权重。第一遍的输出已经带上新的信息，第二遍用它作输入，即使用同一组参数去算，也能得到不同的表示。</p>
+<p>对长文档来说，还有个麻烦。处理靠后的文字时，模型可能要回头找很远以前的一句定义。中间这段走两遍，难道每次都得从头翻一遍？</p>
+<p>智谱的做法是把第一遍挑出的内容留下来。注意力机制会为前文生成一组键和值，合称 KV。键用来匹配当前问题，值携带可以取回的信息。</p>
+<p>第一遍通过稀疏索引找出值得关注的位置。第二遍沿用这些索引和选中的 KV，同时开一个局部滑动窗口，保留这一遍刚生成的邻近信息。随着处理位置往前走，窗口也跟着移动。</p>
+<p>多算一遍到底换回了多少收益？智谱 11 月的博客给了一组对照。研究人员用了同样参数规模的 30B 模型，加入循环后，训练总算力约多花了 10%。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261224-glm54-benchmark.png" alt="智谱公布的 GLM 架构 30B 小模型循环结构消融对照"></p>
+<p><em>图片来源：Z.ai 官方博客，2026-11-23。</em></p>
+<p>厂商公布的 AIME25 分数从 19.17 升到 30.42，GPQA-Diamond 从 47.58 升到 56.26。</p>
+<p>成绩来自增加了计算量的小模型，不能当作 754B 旗舰跑分。</p>
+<h2>每次激活 32B，硬盘上还要放下 754B</h2>
+<p>两个仓库列出的总参数量相同，约为 7540 亿。vLLM 的配方还给出另一个小得多的数字，每处理一个词元，激活的参数约为 320 亿。</p>
+<p>差距来自混合专家架构。模型有 256 个路由专家，每个词元选中其中 8 个。下一次可能选中另一组，服务器仍要能取到其余专家的权重。</p>
+<table>
+<thead>
+<tr>
+<th>权重版本</th>
+<th>分片合计</th>
+<th>所在仓库</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MXFP8</td>
+<td>约 780 GB</td>
+<td>GLM-5.4</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td>约 1.51 TB</td>
+<td>GLM-5.4-BF16</td>
+</tr>
+</tbody></table>
+<p>按十进制容量算，下载主仓版本能少传约 730 GB。运行模型时，显存里还要给中间计算结果和对话缓存留位置。对话越长、同时服务的人越多，缓存的开销也随之增加。</p>
+<p>vLLM 默认示例用 4 张 GB300 做张量并行，把计算分给多张卡，加载 MXFP8 版本。这个例子给出了可参考的启动方式，本文没有实测最低硬件配置或本地吞吐量。</p>
+<p>智谱 API 文档列出 1M 上下文、最大输出 128K。自建服务能否按这个长度接单，还取决于引擎支持和实际分给每个请求的资源。</p>
+<p>智谱把视频处理、游戏和机械设计也列入「泛编程」。例如处理视频时，模型可以写代码让工具去剪片，最终文件由工具生成。只接上语言模型，应用不会自动多出视频或 CAD 文件导出功能。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261224-glm54-win-rate.jpg" alt="智谱公布的 GLM-5.4 对比胜平负比例"></p>
+<p><em>图片来源：IT之家，2026-12-23。</em></p>
+<p>在智谱公布的对比图中，GLM-5.4 对阵 GLM-5.3，胜、平、负分别为 51.1%、25.7%、23.1%。51.1% 是相对胜率，不能当作任务成功率。本文未取得独立同口径横评。</p>
+<h2>当晚 23 时 32 分，许可改了一个零</h2>
+<p>最早下载模型的团队有理由再读一次许可。主仓初版写的是 100 亿美元。23 时 32 分，两仓相继更新自定义许可，把收入门槛降到原来的十分之一。</p>
+<p>按修订文本，被许可方或其关联方须运营条款定义的「模型即服务」业务，且被许可方及关联方在任意连续 12 个月内累计总收入超过 10 亿美元或等值其他货币。</p>
+<p>两项同时满足，被许可方将软件或衍生作品用于任何商业用途前，都须通过 Z.AI 的安全审查。计算收入时要把关联方算进去，也不能只取模型业务的收入。</p>
+<p>业务定义同样关键。向第三方提供推理或微调服务，让对方实质控制输入、参数或训练数据，属于条款所说的模型服务。</p>
+<p>许可明确排除了两种情况。一种是只把模型嵌进特定功能或框架的终端产品，另一种是单纯把请求转发给由别人托管的模型。</p>
+<p>权重到手后，团队可以继续买 API，也可以自己架服务器，哪条路更划算，要把手头的硬件、推理框架和每天实际收到的请求放在一起算。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4" target="_blank" rel="noopener">智谱 MXFP8 模型卡</a></li>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4-BF16" target="_blank" rel="noopener">BF16 模型卡</a></li>
+<li><a href="https://huggingface.co/api/models/zai-org/GLM-5.4?expand%5B%5D=safetensors" target="_blank" rel="noopener">主仓权重元数据</a></li>
+<li><a href="https://huggingface.co/api/models/zai-org/GLM-5.4-BF16?expand%5B%5D=safetensors" target="_blank" rel="noopener">BF16 权重元数据</a></li>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4/commits/main" target="_blank" rel="noopener">主仓提交历史</a></li>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4-BF16/commits/main" target="_blank" rel="noopener">BF16 提交历史</a></li>
+<li><a href="https://z.ai/blog/glm-5.4" target="_blank" rel="noopener">智谱发布博客与消融实验</a></li>
+<li><a href="https://github.com/zai-org/GLM-5/blob/ac85ec222303438abf6026a4ec5a425f9b8fd96c/resources/model_54.png" target="_blank" rel="noopener">智谱架构原图</a></li>
+<li><a href="https://recipes.vllm.ai/zai-org/GLM-5.4" target="_blank" rel="noopener">vLLM 部署配方</a></li>
+<li><a href="https://cookbook.sglang.io/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">SGLang 部署配方</a></li>
+<li><a href="https://docs.z.ai/guides/llm/GLM-5.4" target="_blank" rel="noopener">智谱 API 文档</a></li>
+<li><a href="https://www.ithome.com/1/035/646.htm" target="_blank" rel="noopener">IT之家 API 上线报道</a></li>
+<li><a href="https://www.ithome.com/1/046/592.htm" target="_blank" rel="noopener">IT之家权重开放报道</a></li>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4/blob/cd20088dd857fdd2f08cf7a040e7d82a1133e32c/LICENSE" target="_blank" rel="noopener">主仓初版许可</a></li>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4/blob/e123c583d8cea643b7fec941d9b4b925a4ca4c2b/LICENSE" target="_blank" rel="noopener">主仓修订许可</a></li>
+<li><a href="https://huggingface.co/zai-org/GLM-5.4-BF16/blob/a546af7b525aac32187222e5fcff6a67ed960a08/LICENSE" target="_blank" rel="noopener">BF16 修订许可</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
