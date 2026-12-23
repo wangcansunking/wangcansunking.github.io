@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>/retro 算出两种修复占比，20% 还是 26%？ — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-23</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-23</span><span class="tag-pill">每日一个 Skill</span></div>
+      <h1>/retro 算出两种修复占比，20% 还是 26%？</h1>
+<p>一周有多少提交在修 bug？Garry Tan 的 gstack 给同一批提交算出了两个修复占比，20% 和 26%。在同一份报告里，还能看到一个比这两个百分数更值得追问的数字，35 条提交没能归类。</p>
+<h2>要点速览</h2>
+<ul>
+<li>北京时间 12 月 23 日 07:28，gstack 发布 v1.113.3.0。已有的工程复盘 Skill <code>/retro</code> 现在也能从普通英文提交说明里辨认修复。</li>
+<li>上游 7 天样例共 161 条提交，识别出 33 条修复。分母换成能分类的 126 条，修复占比就高了约 6 个百分点。</li>
+<li>同一个文件连改几次，可能只为解决一个问题。脚本会合并相关记录，证据太少时放弃排名。</li>
+<li>本文未做本机安装与实测，依据上游仓库原文、PR 与发版说明拆解。</li>
+</ul>
+<h2>漏掉的修复藏在提交标题里</h2>
+<p>假设同事修好了导出空文件时的崩溃，提交标题写的是 “Fix crash on empty export”。另一位同事习惯在标题前加 <code>fix:</code>。两人都在修错，按前缀统计却可能只算进后者。</p>
+<p>Garry Tan 在 PR #5720 里记下了这种偏差。有些仓库一直用普通英文写提交说明，过去跑出来的修复占比竟然是 0%。周会上用它解释团队为什么没空做新功能，显然说不通。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261223-retro-github-skill-dir.png" alt="GitHub 上的 retro 目录和模板文件"></p>
+<p><em>图片来源：garrytan/gstack 仓库，2026-12-17。</em></p>
+<p>去 GitHub 找这次更新，很容易翻错地方。<code>retro/</code> 目录里装着指令、模板和报告格式，决定助手按什么顺序取数、到哪里找证据、最后怎么讲给人听。</p>
+<p>这次变动落在目录外的 <code>bin/gstack-retro-metrics</code> 及其调用的分类程序。只复制一份 <code>SKILL.md</code>，拿不到那套统计工具。文件头写的 2.0.0 也是指令自身的版本号。</p>
+<h2>33 条修复，两种算法</h2>
+<p>PR 贴出了 gstack 自己跑出的 7 天结果。这一周没有合并提交，能归类的记录里有 43 条新功能、31 条重构，还有那 33 条修复。余下的类别包括文档、测试、发布等。</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>计算</th>
+<th>上游显示</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>全部提交中的修复占比</td>
+<td>33 ÷ 161</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>已分类非合并提交中的修复占比</td>
+<td>33 ÷ 126</td>
+<td>26%</td>
+</tr>
+<tr>
+<td>非合并提交的分类覆盖率</td>
+<td>126 ÷ 161</td>
+<td>78%</td>
+</tr>
+</tbody></table>
+<p>老字段 <code>FIX_RATIO</code> 继续用全部提交当分母，方便接着读历史周报。新增的 <code>FIX_RATIO_CLASSIFIED</code> 回答另一个问题，能看懂用途的非合并提交里，修复占多少？</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261223-retro-github-retro-pr.png" alt="为 retro 加入两种修复占比的合并请求"></p>
+<p><em>图片来源：garrytan/gstack 仓库 PR #5720，2026-12-22。</em></p>
+<p>那 35 条没归类的提交，会把结果往哪边推？假如其中大部分是紧急补丁，两个比例都会漏掉修复。倘若它们全是杂务，单看 26% 又容易高估修复在全部提交里的分量。</p>
+<p>下次遇到两个数字相差很大，可以先抽几条没分出来的标题，回到代码差异里找原因。要是大家都把改动叫作 “update”，下周先把提交说明写具体，往往比追一个比例更管用。</p>
+<p>即使每条标题都写得很清楚，一个下午的故障也可能拆成回滚、补丁和补测试。33 条修复既不能换算成 33 个漏洞，也算不出花了多少工时。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261223-retro-flow.png" alt="retro 从 Git 历史到两种修复占比和复盘报告"></p>
+<p><em>图片：Codex 生成的示意图。</em></p>
+<h2>一个文件改了 23 次</h2>
+<p>在同一份样例里，<code>lib/branch-review-rounds.ts</code> 被改过 23 次。脚本从中找出 6 条原始记录，归并后只剩 3 起疑似独立事件。周会讨论这个文件，起点就从 23 次改动缩到了 3 组线索。</p>
+<p>它会找共同引用的工单，也会把同一文件上间隔不超过 72 小时的连续跟进串起来，整条链最多跨 14 天。排序还考虑文件总共被改过多少次，以及文件有多大。</p>
+<p>锁文件、带生成标记的文件和自动生成的基准快照容易霸占榜首，脚本会把它们滤掉。否则每次升级依赖，团队都可能盯着一份机器写的清单讨论半天。</p>
+<p>这套办法也会猜错。两位同事周一和周二分别改了同一个解析器，可能碰巧修的是两个互不相干的问题。反过来，一次计划内分批上线也会留下密集的跟进记录。</p>
+<p>遇到浅克隆、样本太少，或实在分不清正常迭代和反复修错，报告可能给出 <code>ABSTAIN</code>。如果统计结果取不到，还可能看到 <code>unavailable</code>。两者都不能读成零缺陷。</p>
+<h2>第一次跑，先选对仓库</h2>
+<p>本文未在本机安装或实测，以下步骤来自上游仓库、PR 和发版说明。先准备 Git 和 Bun，Windows 还需要 Node.js。Claude Code 用户首次安装可执行：</p>
+<ul>
+<li><code>git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack</code></li>
+<li><code>cd ~/.claude/skills/gstack</code></li>
+<li><code>./setup</code></li>
+<li><code>~/.claude/skills/gstack/setup --add-include retro</code></li>
+</ul>
+<p>最后一行很关键。复盘归在默认不装的 ops 组，已经装好 gstack 的人可以单独补选。上面的浅克隆用来安装工具，真正要分析的项目得有足够的历史。</p>
+<p>在 Codex 里，从 gstack 仓库目录执行 <code>./setup --host codex --add-include retro</code>，再用 <code>$</code> 从已安装列表提及它。下面的斜杠命令用于 Claude Code。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261223-retro-github-skill-md.png" alt="retro 的 SKILL.md 指令和触发词"></p>
+<p><em>图片来源：garrytan/gstack 仓库，2026-12-17。</em></p>
+<ul>
+<li>回到项目目录，输入 <code>/retro</code> 或说 “weekly retro”，默认回顾 7 天。临时追一次发版，可用 <code>/retro 24h</code>。</li>
+<li>做双周复盘，输入 <code>/retro compare 14d</code>。即使第一次用，也能直接从 Git 取前后两个 14 天窗口。</li>
+<li>想回顾多个仓库，用 <code>/retro global</code>。跨仓看历史趋势时，它只和相同长度的旧快照比较。</li>
+</ul>
+<p>单仓通常先拉取远端信息，再读远端默认分支。没合进去的本地成果可能缺席。离线时留意报告实际采用的引用，复盘还会在本地保存 JSON 快照。</p>
+<p>指令里有句 “Read a section in full before doing its step”。走到哪一步，先读完对应章节。比如按小时比较时，前一段要提前一秒截止，免得边界那条提交被算两次。</p>
+<p>谈到团队，指令还写道，“Never compare teammates against each other negatively.” 团队可以拿着三组提交找反复返工的原因，别拿修复条数给同事排座次。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://github.com/garrytan/gstack" target="_blank" rel="noopener">Garry Tan 的 gstack 与安装说明</a></li>
+<li><a href="https://github.com/garrytan/gstack/blob/6d3cfcb60abb8b17db1a8cdfa478a9cd579b3377/retro/SKILL.md" target="_blank" rel="noopener">retro 指令原文</a></li>
+<li><a href="https://github.com/garrytan/gstack/pull/5720" target="_blank" rel="noopener">PR #5720 与 7 天样例</a></li>
+<li><a href="https://github.com/garrytan/gstack/pull/5727" target="_blank" rel="noopener">PR #5727 兼容修补</a></li>
+<li><a href="https://github.com/garrytan/gstack/releases/tag/v1.113.3.0" target="_blank" rel="noopener">v1.113.3.0 发版说明</a></li>
+<li><a href="https://github.com/garrytan/gstack/blob/6d3cfcb60abb8b17db1a8cdfa478a9cd579b3377/docs/install.md" target="_blank" rel="noopener">安装选项</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
