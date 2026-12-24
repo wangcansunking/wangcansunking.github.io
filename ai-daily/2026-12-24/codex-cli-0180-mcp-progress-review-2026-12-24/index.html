@@ -57,10 +57,10 @@ codex mcp list
 <p>MCP 让客户端能调用外部工具。下图用查询工单举例，客户端把请求交给 MCP 服务，后者再向业务系统取数据。能读哪些项目、能不能改状态，取决于后两层给的权限。</p>
 <p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261224-codex-mcp-request.webp" alt="MCP 工单请求示意"></p>
 <p><em>图片来源：OpenAI MCP 文档。</em></p>
-<p>先让管理员给测试账号开只读权限，只连接需要的服务。把下面提示里的“只读归档工具”换成真实工具名。准备好 jq，并确认主目录允许保存这份测试日志且位于仓库之外。</p>
+<p>用获授权的合成工单和只读账号；若想看到进度，先向维护者确认客户端和服务端能协商 Tasks，且所选工具会返回任务 ID。</p>
 <h2>第一步，只读工单，日志存在仓库外</h2>
-<p>在 Bash 里先执行第一行，成功后再跑下一条。mktemp 每次新建一个文件，免得第二次练习把第一次的记录冲掉。</p>
-<pre><code>log=$(mktemp &quot;$HOME/codex-demo.XXXXXX&quot;) || echo &quot;创建失败，请停止&quot;
+<p>整段可一起执行；只有日志文件创建成功才会启动 Codex。若任一步失败，不要进入下一步筛日志。</p>
+<pre><code>log=$(mktemp &quot;$HOME/codex-demo.XXXXXX&quot;) &amp;&amp; \
 codex exec --sandbox read-only --effort medium \
   --verbosity low --reasoning-summary concise \
   --web-search disabled --json \
@@ -92,9 +92,9 @@ codex exec --sandbox read-only --effort medium \
 </tr>
 </tbody></table>
 <p>归档时只想读几行结论，可以把回答调短。摘要选项控制的是推理摘要，拿不到完整思维链。等到审查代码时，再单独改那一次调用的强度。</p>
-<p>这几项开关对应的上游改动在 12 月 16 日合并，进度显示相关改动在 18 日合并。正式版发布于北京时间 23 日 09:47。</p>
+<p>按次参数和 MCP Tasks 跟踪支持在 12 月 16 日合入；TUI、<code>codex exec</code> 的实时状态显示和 JSONL 进度字段在 18 日合入。0.180.0 正式版于北京时间 12 月 23 日 09:47 发布。</p>
 <h2>第二步，抽出工具发回的消息</h2>
-<p>交互模式下可以留意当前工具行。上面的脚本把标准输出重定向到了文件，屏幕上安静很正常。等命令返回后，在同一个终端运行这一行。</p>
+<p>上面把标准输出写进日志；下面的 <code>jq</code> 是运行结束后的回看，不是实时追踪。想看实时状态，可在交互界面观察当前工具行。<code>item.updated</code> 可能附带 <code>item.progress</code>，但并非每次更新都会有。</p>
 <pre><code>jq -c &#39;select(.type == &quot;item.updated&quot; and .item.progress != null) | {id: .item.id, progress: .item.progress}&#39; &quot;$log&quot;
 </code></pre>
 <p>JSONL 每行是一条事件。这里挑出带 progress 的更新，保留条目 ID，方便把同一次调用的消息放在一起读。别把条目 ID 直接当作工单号或服务端任务 ID。</p>
@@ -117,7 +117,7 @@ codex --sandbox read-only review --effort high --uncommitted
 <p>先扫一眼文件清单。--uncommitted 会把暂存、未暂存和未跟踪的改动都算进去，不能再搭配 --base、--commit 或自定义审查提示。</p>
 <p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261224-codex-github-review.png" alt="GitHub 集成示例"></p>
 <p><em>图片来源：OpenAI Changelog，2025-10-22。</em></p>
-<p>图中是 GitHub 上的 @Codex 集成，和刚才本地运行的 review 入口不同。high 只对这次审查生效，不保证找全问题或降低成本。</p>
+<p>图中是 GitHub 上的 @Codex 集成，不是上面本地 <code>codex review</code> 命令的输出。本文未安装或运行 Codex CLI 0.180.0；命令供读者在授权测试环境中尝试，四张图都是官方背景或示例，没有本版实测截图。high 只对这次审查生效，不保证找全问题或降低成本。</p>
 <p>即便某些会话可以自动处理工具调用的审批请求，负责人仍要回到具体文件，跑一遍那两笔订单的测试，再决定是否合并。</p>
 <p>进度消息能告诉你归档查到了哪一步，月底那笔订单该不该出现，得由业务规则和测试来回答。</p>
 <h2>来源</h2>
