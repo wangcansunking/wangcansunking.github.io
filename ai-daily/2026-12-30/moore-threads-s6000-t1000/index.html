@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>摩尔线程发 2 款 GPU，为何要组 256 卡？ — wangcansunking — products & playground</title>
+  
+  <meta name="theme-color" content="#010102">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%235e6ad2'/><text x='12' y='17' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='white'>w</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/product-styles.css">
+</head>
+<body class="">
+  <div class="aurora" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">w</span>
+      <span>wangcansunking</span>
+    </a>
+    <nav>
+      <a href="/#products">Products</a>
+      <a href="/#about">About</a>
+      <a class="cta" href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub →</a>
+    </nav>
+  </header>
+  
+  <main class="container product-page">
+    <nav class="crumb">
+      <a href="/">主页</a>
+      <span class="sep">/</span>
+      <a href="/ai-daily/">AI Daily</a>
+      <span class="sep">/</span>
+      <span class="current">2026-12-30</span>
+    </nav>
+    <article class="article">
+      <div class="post-meta"><span>2026-12-30</span><span class="tag-pill">硬件科技</span></div>
+      <h1>摩尔线程发 2 款 GPU，为何要组 256 卡？</h1>
+<p>一款 GPU 有 192 GB 显存，还要把 32 张连在一起；另一款进了 16 卡服务器，又往 256 卡超节点走。12 月 29 日，摩尔线程在北京 MUSA 开发者大会正式发布 MTT S6000 和 MTT T1000，同时把两款卡放进各自的多卡系统。看懂这些组合，比只记一张卡的峰值算力更有用。</p>
+<h2>要点速览</h2>
+<ul>
+<li><strong>S6000 面向训练和高并发推理。</strong> 摩尔线程展示了 16 卡 MTT SGX6000H 服务器及 256 卡、液冷全互联的 MTT C256。</li>
+<li><strong>T1000 专攻数据中心推理。</strong> 单卡 192 GB 显存，最多 32 张组成 MTT C32；厂商公布系统有 6 TB 统一编址显存。</li>
+<li><strong>十万卡是技术方案。</strong> 同台亮相的夸娥 3.0 描述怎样继续扩容，还不能当成已有机房或客户交付。</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261230-noon-hardware-s6000.jpg" alt="S6000 发布时的大会舞台和展示屏"></p>
+<p><em>图片来源：IT 之家，2026-12-29。</em></p>
+<h2>训练像合写一本书，推理像开门接单</h2>
+<p>训练时，每批数据处理完，模型要更新权重。任务铺在多张卡上，卡之间就要交换中间结果和更新信息。如果工作量分得不匀，或者卡间传数据慢，快的那几张也得等。旗舰 S6000 因此不只讲单卡，还连着 16 卡服务器和一整组高速互联的卡一起发布。</p>
+<p>推理不用重新训练权重，却要面对另一类排队。用户发来一篇长文，系统先读完输入，再一点点生成回答。前半段叫预填充，后半段叫解码。几十个长请求同时进来，显存既要放模型，也要给各条请求的中间状态留位置。</p>
+<p>所以推理卡的意义不只是算得快。做企业问答，大家等的是首段多久出来；做视频生成，团队盯的是一小时能交出多少段、值不值得花这笔电费。MTT T1000 做成 PCIe 卡，提供原生 FP4 和 192 GB 显存；C32 则面向单卡难装下或难兼顾并发的负载。</p>
+<p>S6000 公布的原生数值格式覆盖 FP4 到 FP64。精度档位决定数字怎样存、怎样算；用较少的位数可以少占空间，但能不能保住模型质量，要看具体任务。同一场发布用了不少算力数字，脱离所用精度，比较容易失真。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261230-noon-hardware-t1000.jpg" alt="MTT T1000 在大会展台上的展示件"></p>
+<p><em>图片来源：IT 之家，2026-12-29。</em></p>
+<h2>超节点把卡连得更紧，显存却不会凭空长出来</h2>
+<p>拿 C32 作例子。发布会上说的 6 TB，是最多 32 张卡的统一编址显存。统一编址让多卡资源能在同一套地址体系里使用，不代表每张 T1000 都变成了一张 6 TB 卡，更不代表读邻居显存和读本地显存一样快。</p>
+<p>这解释了为什么超节点还得讲互联。模型一旦跨卡，卡间传输就可能占掉一部分计算时间。把卡连得更紧可以减少这段等待，但模型如何切分、哪块数据放哪张卡、软件能不能把通信藏在计算后面，都会影响结果。卡数翻番，不保证回答速度也翻番。</p>
+<table>
+<thead>
+<tr>
+<th>发布这条线</th>
+<th>从一台设备到更大规模</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>训练与高并发推理</td>
+<td>MTT S6000 → 16 卡 MTT SGX6000H → 256 卡 MTT C256</td>
+</tr>
+<tr>
+<td>专用推理</td>
+<td>MTT T1000 → 最多 32 卡 MTT C32</td>
+</tr>
+<tr>
+<td>更大集群</td>
+<td>夸娥 3.0：在超节点之上继续扩展的十万卡级方案</td>
+</tr>
+</tbody></table>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261230-noon-hardware-c32.jpg" alt="大会舞台屏幕上的 MTT C32 超节点展示图"></p>
+<p><em>图片来源：IT 之家，2026-12-29。</em></p>
+<p>C256 的规模是 256 卡，采用单层全互联和液冷。再往外扩成集群，问题就变了：除了网络，还有供电、散热和故障后从哪里继续训练。一组卡停了，既要知道出了什么故障，也要从存下来的训练进度恢复，不能让其余卡一味等下去。</p>
+<p>规模越大，一次中断牵连的计算时间就越多。把进度存下来也需要时间和足够快的存储。买卡时这笔开销藏在产品页之外，排进训练计划时，却会变成「一周究竟有多少小时在更新模型」。</p>
+<p>夸娥 3.0 发布时给出的 240 EFLOPS 是设计值，「十万卡」指方案规模。系统能不能达到预期，要等到具体部署之后，看它能持续训练多久、丢多少进度，而不是把会场屏幕里的机柜当作已经开机的设备。</p>
+<p><img src="https://raw.githubusercontent.com/wangcansunking/daily-report-images/master/20261230-noon-hardware-kuae.jpg" alt="MTT KUAE 3.0 技术方案设计值的会场投影"></p>
+<p><em>图片来源：IT 之家，2026-12-29。</em></p>
+<h2>从上一代千卡到这一代发布，哪一步已经发生</h2>
+<p>上一代 MTT S5000 已有一个公开项目：据 IT 之家转述厂商说法，北京移动「京芯」千卡级一期在 11 月点亮，用的就是 S5000。这说明摩尔线程有旧平台的大规模案例，不能拿来充当 S6000 或 T1000 已交付的证据。</p>
+<p>12 月 28 日晚，媒体引用的公司公告还是「拟发布」口径；一天后的会场报道才确认新品亮相。旧卡项目、两款新卡的发布和下一步的客户交付，处在三段不同的时间线上。</p>
+<p>这次厂商披露，S6000 的 AI 算力是 S5000 的 3 倍，16 卡 SGX6000H 在同配置下的整机训练性能是上代 SGX5000 的 5 倍。一个讲单卡算力，一个讲整机训练，分母不一样，也都还不是第三方在真实业务中测出的数字。</p>
+<p>英伟达 GB300 NVL72 把 72 颗 GPU 组织进液冷机架，华为 Atlas 900 A3 SuperPoD 则用灵衢互联组织最多 384 张昇腾 NPU。它们和 C256 一样，都把竞争推到了整机或整柜；网络、软件栈和机柜边界不同，数卡的多少没法排出谁更快。</p>
+<h2>大会之后，团队能做的第一件事</h2>
+<p>证券时报和每经报道摩尔线程股价盘中一度涨超 12%；据北京商报，当天收报 320.82 元、涨 0.22%。盘中和收盘是两个读数。至少六家媒体跟进了发布会，但会场关注和股价都不能告诉客户什么时候拿到卡。</p>
+<p>普通用户不会因为这场发布就看到聊天工具提速。做模型部署的团队，若能拿到试用机会，可以先搬一个熟悉的模型，用相同精度和请求长度对照首词元延迟、并发吞吐和用电。落在同样响应速度下，每份请求能省多少，才是换卡真正有用的数字。</p>
+<p>已有旧平台的团队也不必从十万卡开始想。先在一台服务器上把模型、算子和数据搬过去，再决定是否值得跨卡。如果换卡后多卡通信拖慢了任务，单卡的漂亮数字未必能变成更低的运行成本。</p>
+<p>公告披露时新品尚未形成销售收入；现在仍未查到售价、供货日、公开云实例或客户验收。会上公布的 MUSA 6 也不等于开发者已经能下载并用于新卡。</p>
+<p>摩尔线程这次公布了两条从 GPU 到系统的路线，下一次更有分量的消息，是有人能用这些新卡跑起自己的模型。</p>
+<h2>来源</h2>
+<ul>
+<li><a href="https://www.ithome.com/1/048/908.htm" target="_blank" rel="noopener">IT 之家：S6000 与 C256</a>、<a href="https://www.ithome.com/1/048/915.htm" target="_blank" rel="noopener">T1000 与 C32</a>、<a href="https://www.ithome.com/1/048/893.htm" target="_blank" rel="noopener">夸娥 3.0</a>、<a href="https://www.ithome.com/1/048/285.htm" target="_blank" rel="noopener">北京移动旧代案例</a></li>
+<li><a href="https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?CompanyCode=82620734&amp;gather=1&amp;id=12788744" target="_blank" rel="noopener">摩尔线程公告全文</a>、<a href="https://www.cnstock.com/commonDetail/848984" target="_blank" rel="noopener">上海证券报大会综述</a>、<a href="https://www.thepaper.cn/newsDetail_forward_34806615" target="_blank" rel="noopener">澎湃新闻</a></li>
+<li><a href="https://www.stcn.com/article/detail/4399744.html" target="_blank" rel="noopener">证券时报盘中报道</a>、<a href="https://www.nbd.com.cn/articles/2026-12-29/4690086.html" target="_blank" rel="noopener">每日经济新闻</a>、<a href="https://finance.eastmoney.com/a/202612293966974373.html" target="_blank" rel="noopener">北京商报收盘报道</a></li>
+<li><a href="https://www.nvidia.com/en-us/data-center/gb300-nvl72/" target="_blank" rel="noopener">英伟达 GB300 NVL72</a>、<a href="https://e.huawei.com/cn/products/computing/ascend/atlas-900-a3-superpod" target="_blank" rel="noopener">华为 Atlas 900 A3 SuperPoD</a>、<a href="https://developer.mthreads.com/sdk/download/musa" target="_blank" rel="noopener">摩尔线程开发者下载页</a></li>
+</ul>
+
+    </article>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="row">
+        <span class="made">crafted with Claude Code · hosted on GitHub Pages</span>
+        <div class="links">
+          <a href="https://github.com/wangcansunking" target="_blank" rel="noopener">GitHub</a>
+          <a href="/">主页</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/main.js" defer></script>
+</body>
+</html>
